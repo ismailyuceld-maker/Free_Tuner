@@ -1,0 +1,197 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Doğa Kâşifi — 360°</title><style>
+*{box-sizing:border-box}body{margin:0;background:#172c27;color:#fff;font:15px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}button{font:inherit;color:white;background:#243e36;border:1px solid #78958a;border-radius:12px;padding:10px;cursor:pointer}#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}#hud>*{pointer-events:auto}.panel{background:#172e28e8;border:1px solid #749487;border-radius:14px;padding:10px 14px;box-shadow:0 3px 12px #0004}#stats{margin-right:auto}small{color:#b7d6c8}#toast{position:fixed;top:22%;left:50%;transform:translateX(-50%);background:#17372ded;border:1px solid #8fbf9c;padding:12px 20px;border-radius:16px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85vw}#bottom{position:fixed;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}#bottom>*{pointer-events:auto}#pad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:4px;touch-action:none}#pad button{padding:0;background:#18372dbb;touch-action:none}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}#actions{display:flex;gap:7px;flex-direction:column;align-items:end}#actions button{background:#315b44ee}#modal{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px}#modal.open{display:flex}#sheet{background:#20392f;border:1px solid #789587;border-radius:18px;width:min(560px,100%);max-height:85dvh;overflow:auto;padding:18px}#sheet header{display:flex;justify-content:space-between;align-items:center}#entries{display:grid;gap:8px;margin-top:12px}.entry{background:#2d493b;border-radius:10px;padding:12px}.entry b{display:block}#help{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;color:white;text-shadow:0 1px 4px black;pointer-events:none;white-space:nowrap}#hint{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#17372ddc;padding:8px 14px;border-radius:12px;text-align:center;pointer-events:none} @media(pointer:fine){#pad{opacity:.55}}@media(max-width:600px){#hud{gap:4px}#hud button{font-size:12px;padding:8px}#stats{font-size:12px;padding:7px}#help{display:none}}
+
+html,body{width:100%;height:100%;overscroll-behavior:none;touch-action:none}button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}#bottom{bottom:max(16px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}#hud{top:max(8px,env(safe-area-inset-top))}#sheet{touch-action:pan-y}#entries{touch-action:pan-y}#pad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px)}#pad button{border-radius:14px;touch-action:none;font-size:20px}#pad button:active,#actions button:active{background:#60926c}#hint{max-width:85vw;bottom:145px;font-size:13px}#modal{touch-action:pan-y} @media(max-width:480px){#hud button{padding:7px 5px;font-size:11px}#stats{font-size:11px}#actions button{font-size:13px;padding:10px}#pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px)}}
+</style></head><body><canvas id="game"></canvas><div id="hud"><div class="panel" id="stats"></div><button id="book">📖 Ansiklopedi</button><button id="ach">🏆 Başarımlar</button></div><div id="toast"></div><div id="hint"></div><div id="bottom"><div id="pad"><button data-k="w">▲</button><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div><div id="actions"><button id="photo">📷 Fotoğraf (F)</button></div></div><div id="help">WASD / Oklar: hareket · F: fotoğraf · Sürükle: 360° bakış</div><div id="modal"><section id="sheet"><header><h2 id="heading"></h2><button id="close">✕</button></header><div id="entries"></div></section></div>
+<script>
+'use strict';
+const c=document.querySelector('#game'),g=c.getContext('2d',{alpha:false});let W,H,D;
+function resize(){W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,1);c.width=W*D;c.height=H*D;g.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let seed=47283;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}function pick(a){return a[Math.floor(rand()*a.length)]}
+const biomes=['Ilıman orman','Çöl','Dağ','Göl','Nehir','Bataklık','Yağmur ormanı','Kırsal alan','Tundra','Savanna','Plaj','Çayır','Volkanik arazi','Bambu ormanı','Kanyon','Tayga'];
+const species=[
+['Papatya','🌼',0,'Beyaz taç yapraklı, güneşli açıklıklarda görülen bir çiçek.','flower'],
+['Eğrelti otu','🌿',0,'Nemli ve gölgeli yerleri seven bir bitki.','plant'],
+['Çam','🌲',0,'İğne yapraklı, her dem yeşil bir ağaç.','tree'],
+['Tavşan','🐇',0,'Orman açıklıklarında görülebilen bir memeli.','animal'],
+['Baykuş','🦉',0,'Gece etkin olan bir yırtıcı kuş.','animal',1],
+['Kaktüs','🌵',1,'Suyunu gövdesinde depolayabilen bir çöl bitkisi.','cactus'],
+['Çöl çiçeği','🌺',1,'Kurak koşullara uyum sağlamış bir çiçek.','flower'],
+['Çöl tilkisi','🦊',1,'Büyük kulaklarıyla tanınan bir çöl memelisi.','animal',1],
+['Dağ çiçeği','🌸',2,'Yüksek ve serin bölgelerde yetişen bir çiçek.','flower'],
+['Dağ keçisi','🐐',2,'Kayalık arazilerde çevikçe hareket eden bir memeli.','animal'],
+['Çam ağacı','🌲',2,'Serin yamaçlarda görülebilen iğne yapraklı ağaç.','tree'],
+['Nilüfer','🪷',3,'Durgun sularda yetişen çiçekli bir bitki.','flower'],
+['Kurbağa','🐸',3,'Sulak alanlarda yaşayan bir amfibi.','animal'],
+['Sazlık','🌾',3,'Su kenarlarında yetişen uzun bir bitki.','plant'],
+['Yusufçuk','🪰',4,'Su kenarlarında görülebilen bir böcek.','animal'],
+['Nehir çiçeği','🌼',4,'Nehir kıyısında yetişen bir kır çiçeği.','flower'],
+['Su samuru','🦦',4,'Suda iyi yüzen bir memeli.','animal'],
+['Gece kurbağası','🐸',3,'Gece gözlemlenebilen bir sulak alan canlısı.','animal',1]];
+// Each biome has its own discoverable species and scenery.
+const extra=[
+['Bataklık süseni','🌼',5,'Sulak alanlarda yetişen bir çiçek.','flower'],['Saz','🌾',5,'Sığ sularda büyüyen bir bitki.','plant'],['Balıkçıl','🐦',5,'Sulak alanlarda yaşayan uzun bacaklı bir kuş.','animal'],
+['Orkide','🌸',6,'Nemli tropik ormanlarda yetişen bir çiçek.','flower'],['Tropik ağaç','🌳',6,'Yağmur ormanının geniş yapraklı ağacı.','tree'],['Tukan','🐦',6,'Renkli gagasıyla tanınan tropik kuş.','animal'],
+['Ayçiçeği','🌻',7,'Güneşli kırsal alanlarda yetişir.','flower'],['Elma ağacı','🌳',7,'Meyve veren bir ağaç.','tree'],['Kelebek','🦋',7,'Çiçekleri ziyaret eden bir böcek.','animal'],
+['Kutup çiçeği','🌸',8,'Soğuk tundrada yetişen küçük çiçek.','flower'],['Kutup tilkisi','🦊',8,'Soğuk bölgelerde yaşayan bir memeli.','animal'],
+['Akasya','🌳',9,'Savannada görülen geniş tepeli ağaç.','tree'],['Zebra','🦓',9,'Çizgili kürküyle tanınan bir memeli.','animal'],
+['Kıyı çiçeği','🌼',10,'Kumlu kıyılarda yetişen bir çiçek.','flower'],['Yengeç','🦀',10,'Kıyılarda yaşayan bir kabuklu.','animal'],
+['Gelincik','🌺',11,'Çayırlarda yetişen kırmızı bir çiçek.','flower'],['Kır arısı','🐝',11,'Çiçeklerin tozlaşmasına yardımcı olur.','animal'],
+['Lav yosunu','🌿',12,'Volkanik kayalar üzerinde büyüyen yosun.','plant'],['Volkanik kaya','🪨',12,'Soğumuş lavlardan oluşan kaya.','rock'],
+['Bambu','🎋',13,'Hızlı büyüyen bir buğdaygil.','plant'],['Kızıl panda','🐾',13,'Bambu ormanlarında yaşayan bir memeli.','animal'],
+['Kanyon kaktüsü','🌵',14,'Kurak kayalık alanlarda yetişen kaktüs.','cactus'],['Kum taşı','🪨',14,'Tortul bir kayaç.','rock'],
+['Ladin','🌲',15,'Soğuk ormanlarda görülen iğne yapraklı ağaç.','tree'],['Ren geyiği','🦌',15,'Kuzey bölgelerinde yaşayan bir geyik.','animal']];
+species.push(...extra);
+// Additional biome-specific wildlife and flora; existing discovery IDs stay stable.
+const additions=[
+['Dev meşe','🌳',0,'Geniş taçlı, uzun ömürlü bir orman ağacı.','tree'],['Kızıl geyik','🦌',0,'Ormanlarda yaşayan iri bir otçul.','animal'],['Uğur böceği','🐞',0,'Yapraklar üzerinde dolaşan küçük bir böcek.','animal'],['Mantar','🍄',0,'Nemli orman tabanında yetişen bir mantar.','flower'],
+['Akbaba','🦅',1,'Kurak bölgelerde süzülen bir kuş.','animal'],['Palmiye','🌴',1,'Uzun gövdeli, büyük yapraklı bir ağaç.','tree'],['Çöl kertenkelesi','🦎',1,'Sıcak ve kumlu alanlarda yaşayan bir sürüngen.','animal'],
+['Dağ kartalı','🦅',2,'Yüksek bölgelerde görülen bir kuş.','animal'],['Kaya yosunu','🌿',2,'Kayalık yüzeylerde büyüyen küçük bitki.','plant'],
+['Göl ördeği','🦆',3,'Göl yüzeyinde yüzen bir kuş.','animal'],['Göl yusufçuğu','🪰',3,'Su kenarında uçan bir böcek.','animal'],
+['Kunduz','🦫',4,'Nehir kıyılarında yaşayan bir memeli.','animal'],['Nehir söğüdü','🌳',4,'Dalları suya doğru sarkan bir ağaç.','tree'],
+['Timsah','🐊',5,'Sulak alanlarda yaşayan bir sürüngen.','animal'],['Bataklık selvisi','🌳',5,'Nemli zemine uyumlu bir ağaç.','tree'],
+['Jaguar','🐆',6,'Yağmur ormanlarında yaşayan benekli bir kedi.','animal'],['Mavi kelebek','🦋',6,'Renkli kanatlı bir böcek.','animal'],['Dev kapok','🌳',6,'Yağmur ormanının yüksek ağaçlarından biri.','tree'],['Sarmaşık','🌿',6,'Ağaçlara tutunarak büyüyen bitki.','plant'],
+['Kirpi','🦔',7,'Kırsal alanlarda yaşayan küçük bir memeli.','animal'],['Karınca','🐜',7,'Topluluklar halinde yaşayan bir böcek.','animal'],['Papatya çayırı','🌼',7,'Kırsal alanda açan kır çiçeği.','flower'],
+['Kutup baykuşu','🦉',8,'Soğuk bölgelerde yaşayan beyaz bir kuş.','animal'],['Tundra yosunu','🌿',8,'Soğuk zemini kaplayan yosun.','plant'],
+['Fil','🐘',9,'Savanlarda yaşayan büyük bir memeli.','animal'],['Zürafa','🦒',9,'Uzun boyunlu bir savan memelisi.','animal'],['Baobab','🌳',9,'Kalın gövdeli büyük bir ağaç.','tree'],
+['Kıyı yengeci','🦀',10,'Kumlu kıyılarda yaşayan kabuklu.','animal'],['Kıyı palmiyesi','🌴',10,'Kıyılarda yetişen geniş yapraklı ağaç.','tree'],
+['Çekirge','🦗',11,'Çayırlarda yaşayan sıçrayıcı böcek.','animal'],['Çayır çanı','🌷',11,'Çayırlarda yetişen çiçek.','flower'],
+['Volkan kertenkelesi','🦎',12,'Kayalık alanlarda yaşayan bir sürüngen.','animal'],
+['Bambu kelebeği','🦋',13,'Bambu ormanında görülen bir böcek.','animal'],['Bambu gövdesi','🎋',13,'Boğumlu, uzun bir bitki.','plant'],
+['Kanyon akbabası','🦅',14,'Kanyonlarda görülen bir kuş.','animal'],['Kanyon çiçeği','🌺',14,'Kurak kayalık alanlarda yetişen çiçek.','flower'],
+['Kurt','🐺',15,'Kuzey ormanlarında yaşayan bir memeli.','animal'],['Sincap','🐿️',15,'Ağaçlarda yaşayan küçük bir memeli.','animal'],['Dev ladin','🌲',15,'Soğuk ormanlarda yükselen büyük bir ağaç.','tree']];
+species.push(...additions);
+let saved={found:[],visited:[],ach:[]};try{let v=JSON.parse(localStorage.getItem('natureExplorer1'));if(v&&Array.isArray(v.found)&&Array.isArray(v.visited)&&Array.isArray(v.ach))saved=v}catch(e){}
+function save(){try{localStorage.setItem('natureExplorer1',JSON.stringify(saved))}catch(e){}}
+const WLD=150,objs=[],step=2;
+// Seeded, softly warped biome cells: continuous world, no loading screens.
+const regions=[];for(let j=0;j<4;j++)for(let i=0;i<4;i++)regions.push({x:-54+i*36+(rand()-.5)*9,z:-54+j*36+(rand()-.5)*9,b:j*4+i});
+// Start in the temperate forest.
+let center=regions.find(r=>r.b===0);let closest=regions.reduce((a,b)=>Math.hypot(a.x,a.z)<Math.hypot(b.x,b.z)?a:b);let swap=closest.b;closest.b=0;center.b=swap;
+function biome(x,z){let xx=x+2.4*Math.sin(z*.13),zz=z+2.4*Math.sin(x*.11),best=Infinity,b=0;for(let r of regions){let d=(xx-r.x)**2+(zz-r.z)**2;if(d<best){best=d;b=r.b}}return b}
+function water(x,z){let b=biome(x,z);return b===4||b===3||b===5&&Math.sin(x*.32)+Math.cos(z*.28)>.35||b===10&&Math.sin(x*.12+z*.1)>.3}
+function height(x,z){return .12+Math.sin(x*.10)*Math.cos(z*.09)*.16+Math.max(0,Math.sin(x*.041+1)*Math.cos(z*.046))*.32;}
+function add(x,z,i){objs.push({x,z,i,phase:rand()*6.28})}
+for(let n=0;n<520;n++){let x=rand()*140-70,z=rand()*140-70,b=biome(x,z),ids=species.map((s,i)=>s[2]===b?i:-1).filter(i=>i>=0);if(water(x,z)){ids=ids.filter(i=>['flower','animal','plant'].includes(species[i][4]));if(!ids.length)continue}let i=pick(ids);add(x,z,i)}
+// Ensure all species have reachable examples.
+for(let i=0;i<species.length;i++){let b=species[i][2];for(let t=0;t<200;t++){let x=rand()*110-55,z=rand()*110-55;if(biome(x,z)===b&&!water(x,z)){add(x,z,i);break}}}
+// Additional forest canopy, kept clear around the starting position.
+for(let n=0;n<240;n++){let x=rand()*92-68,z=rand()*94-27;if(biome(x,z)===0&&!water(x,z)&&Math.hypot(x,z)>4)add(x,z,rand()<.65?2:10)}
+// Add characteristic vegetation, rocks and ground cover across the new regions.
+for(let n=0;n<430;n++){let x=rand()*138-69,z=rand()*138-69,b=biome(x,z);if(water(x,z))continue;let ids=species.map((s,i)=>s[2]===b&&['tree','plant','rock','cactus'].includes(s[4])?i:-1).filter(i=>i>=0);if(ids.length&&Math.hypot(x,z)>4)add(x,z,pick(ids))}
+let p={x:0,z:0},yaw=0,keys={},time=0,day=0,night=false,paused=false,near=null,toastTimer,move=false,drag=null;
+const colors=['#719950','#d6b875','#9b9b91','#6caa8a','#659d85','#61794d','#417e4d','#8ca65b','#a3aa92','#b4a65e','#ddc58b','#85ad63','#625c59','#558447','#bc8969','#547a65'];
+function tint(hex,f){let v=parseInt(hex.slice(1),16);return `rgb(${[v>>16,(v>>8)&255,v&255].map(n=>clamp(Math.round(n*f),0,255)).join(',')})`}
+let faces=[],scale=1,cs=1,sn=0,light=1,eye=1.6,pitch=0;
+// Soft, pre-rendered contact shadow: reused for every tree.
+const shade=document.createElement('canvas');shade.width=shade.height=128;
+{const a=shade.getContext('2d'),r=a.createRadialGradient(64,64,3,64,64,62);r.addColorStop(0,'rgba(17,27,18,.48)');r.addColorStop(.45,'rgba(20,32,21,.29)');r.addColorStop(1,'rgba(20,32,21,0)');a.fillStyle=r;a.fillRect(0,0,128,128)}
+function treeShadow(x,y,z,v){let q=screen(v),w=scale*3.5/v[2],h=scale*.75/v[2];faces.push({sprite:shade,x:q[0]-w*.35,y:q[1]-h*.5,w,h,depth:v[2]+.04,shadow:true})}
+// Distant atmospheric silhouettes, cached once rather than generated per frame.
+const horizon=document.createElement('canvas');horizon.width=1024;horizon.height=180;
+{let a=horizon.getContext('2d');for(let layer=0;layer<3;layer++){a.beginPath();a.moveTo(0,180);for(let x=0;x<=1024;x+=4){let y=45+layer*31+Math.sin(x*.012+layer)*15+Math.sin(x*.031+layer*2)*9+Math.sin(x*.073)*3;a.lineTo(x,y)}a.lineTo(1024,180);a.closePath();a.fillStyle=['#91a9a5','#738e87','#587667'][layer];a.fill()}}
+function atmosphere(){let horizonY=H*.43+Math.tan(pitch)*scale;let sy=Math.max(-H,Math.min(H*1.5,horizonY));let sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,night?'#111b32':'#668eae');sky.addColorStop(.55,night?'#29354d':'#b8ced2');sky.addColorStop(1,night?'#485367':'#e4d9b9');g.fillStyle=sky;g.fillRect(0,0,W,H);
+let sunX=W*.5+Math.sin(.8+yaw)*W*.38,sunY=sy-H*.25;let glow=g.createRadialGradient(sunX,sunY,1,sunX,sunY,H*.24);glow.addColorStop(0,night?'#e1e9ff99':'#fff1c9cc');glow.addColorStop(.15,night?'#d1ddff44':'#ffe5a988');glow.addColorStop(1,'#ffffff00');g.fillStyle=glow;g.fillRect(0,0,W,H);
+if(!night){g.globalAlpha=.72;let off=((yaw/(Math.PI*2)*1024)%1024+1024)%1024,hh=H*.27;for(let i=-1;i<3;i++)g.drawImage(horizon,i*W-off/1024*W,sy-hh*.67,W,hh);g.globalAlpha=1}}
+
+function camera(x,y,z){let dx=x-p.x,dz=z-p.z;let h=y-eye,depth=-dx*sn-dz*cs;return [dx*cs-dz*sn,h*Math.cos(pitch)-depth*Math.sin(pitch),depth*Math.cos(pitch)+h*Math.sin(pitch)]}
+function screen(v){return [W/2+v[0]*scale/v[2],H*.43-v[1]*scale/v[2],v[2]]}
+function proj(x,y,z){let v=camera(x,y,z);return screen([v[0],v[1],Math.max(.12,v[2])])}
+function face(points,color){let a=points.map(v=>camera(...v)),out=[],near=.12;for(let i=0;i<a.length;i++){let v=a[i],u=a[(i+1)%a.length],vi=v[2]>=near,ui=u[2]>=near;if(vi)out.push(v);if(vi!==ui){let t=(near-v[2])/(u[2]-v[2]);out.push(v.map((n,k)=>n+t*(u[k]-n)))}}if(out.length<3)return;let q=out.map(screen);faces.push({q,color,depth:out.reduce((s,v)=>s+v[2],0)/out.length})}
+// World-space terrain UVs: clip in camera space, then map each triangle.
+function terrain(points,color,pattern){
+ let a=points.map(v=>[...camera(...v),v[0]/4,v[2]/4]),out=[],near=.12;
+ for(let i=0;i<a.length;i++){let v=a[i],u=a[(i+1)%a.length],vi=v[2]>=near,ui=u[2]>=near;if(vi)out.push(v);if(vi!==ui){let t=(near-v[2])/(u[2]-v[2]);out.push(v.map((n,k)=>n+t*(u[k]-n)))}}
+ for(let i=1;i+1<out.length;i++){let t=[out[0],out[i],out[i+1]],q=t.map(screen);faces.push({q,color,uv:t.map(v=>[v[3]*96,v[4]*96]),pattern,depth:t.reduce((a,v)=>a+v[2],0)/3});}
+}
+function paintFace(f){
+ g.beginPath();f.q.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();g.fillStyle=f.color;g.fill();
+ if(f.uv&&f.pattern){let [a,b,c]=f.uv,[p,q,r]=f.q;let u=b[0]-a[0],v=b[1]-a[1],w=c[0]-a[0],z=c[1]-a[1],det=u*z-v*w;if(Math.abs(det)>1e-6){let dx=q[0]-p[0],dy=q[1]-p[1],ex=r[0]-p[0],ey=r[1]-p[1];let A=(dx*z-ex*v)/det,B=(dy*z-ey*v)/det,C=(ex*u-dx*w)/det,D=(ey*u-dy*w)/det;g.save();g.clip();g.transform(A,B,C,D,p[0]-A*a[0]-C*a[1],p[1]-B*a[0]-D*a[1]);g.fillStyle=f.pattern;let xs=f.uv.map(v=>v[0]),ys=f.uv.map(v=>v[1]);g.fillRect(Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)-Math.min(...xs)+2,Math.max(...ys)-Math.min(...ys)+2);g.restore();}}
+}
+function box(x,y,z,w,h,d,col){let a=x-w/2,b=x+w/2,e=z-d/2,f=z+d/2;let v=[[a,y,e],[b,y,e],[b,y,f],[a,y,f]],u=v.map(q=>[q[0],y+h,q[2]]);face(u,tint(col,1.12*light));for(let i=0;i<4;i++){let j=(i+1)%4;face([v[i],v[j],u[j],u[i]],tint(col,(i%2?.72:.88)*light))}}
+function cone(x,y,z,r,h,col){let pts=[];for(let i=0;i<6;i++){let a=i*Math.PI/3;pts.push([x+Math.cos(a)*r,y,z+Math.sin(a)*r])}for(let i=0;i<6;i++)face([pts[i],pts[(i+1)%6],[x,y+h,z]],tint(col,(.78+i%3*.12)*light))}
+// Smooth faceted organic shapes, shaded by their orientation.
+function blob(x,y,z,rx,ry,rz,col){let rings=[],N=8;for(let j=0;j<=4;j++){let t=Math.PI*j/4,ring=[];for(let i=0;i<N;i++){let a=i*2*Math.PI/N;ring.push([x+rx*Math.sin(t)*Math.cos(a),y+ry*Math.cos(t),z+rz*Math.sin(t)*Math.sin(a)])}rings.push(ring)}for(let j=0;j<4;j++)for(let i=0;i<N;i++){let k=(i+1)%N;face([rings[j][i],rings[j][k],rings[j+1][k],rings[j+1][i]],tint(col,light*(.76+.10*Math.cos(i*.785)+.07*(4-j))))}}
+function trunk(x,y,z,r,h,col){box(x,y,z,r,h,r,col)}
+// Cached local-space meshes. Every plant and animal has real 3D vertices.
+const meshes=new Map();
+function mesh(i){if(meshes.has(i))return meshes.get(i);let s=species[i],kind=s[4],m=[],state=173+i*131;function r(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+ function poly(v,col){m.push({v,col})}
+ function tube(x,y,z,rad,h,col,top=rad*.65,N=5){for(let j=0;j<N;j++){let a=j*6.283/N,b=(j+1)*6.283/N;poly([[x+rad*Math.cos(a),y,z+rad*Math.sin(a)],[x+rad*Math.cos(b),y,z+rad*Math.sin(b)],[x+top*Math.cos(b),y+h,z+top*Math.sin(b)],[x+top*Math.cos(a),y+h,z+top*Math.sin(a)]],tint(col,.76+.22*(.5+.5*Math.cos(a))))}}
+ function ball(x,y,z,rx,ry,rz,col){let N=6;for(let j=0;j<3;j++){let a=Math.PI*j/3,b=Math.PI*(j+1)/3;for(let k=0;k<N;k++){let t=k*6.283/N,u=(k+1)*6.283/N;let pt=(v,h)=>[x+rx*Math.sin(v)*Math.cos(h),y+ry*Math.cos(v),z+rz*Math.sin(v)*Math.sin(h)];poly([pt(a,t),pt(a,u),pt(b,u),pt(b,t)],tint(col,.73+.12*(2-j)+.13*(.5+.5*Math.cos(t))))}}}
+ if(kind==='tree'){let pine=/çam|ladin/i.test(s[0]),giant=/dev|meşe|baobab|kapok/i.test(s[0]),h=(giant?12:6)+r()*2;tube(0,0,0,.23,h*.77,'#715b40',.12,7);if(pine){for(let j=0;j<5;j++){let y=1.6+j*.72,rad=(giant?3.4:1.9)-j*(giant?.48:.26);tube(0,y*(giant?1.8:1),0,rad,giant?1.8:.95,'#426b42',.03,7)}}else{for(let j=0;j<7;j++){let a=j*2.4,rad=j?(giant?2.8:1.2):0;ball(Math.cos(a)*rad,h-1.3+r()*.6,Math.sin(a)*rad,giant?2.3:1.2,giant?1.6:.9,giant?2.3:1.2,'#63884b')}
+ for(let j=0;j<12;j++){let a=j*2.399,rr=(giant?3.3:1.65)*(.65+r()*.4);
+ ball(Math.cos(a)*rr,h-1.4+r()*1.25,Math.sin(a)*rr,giant?.8:.52,giant?.65:.38,giant?.8:.52,j%3===0?'#829b55':'#527840');}
+ }}
+ else if(kind==='animal' && /kelebek|yusufçuk|arı|böceği|karınca|çekirge/i.test(s[0])){
+ let col=/kelebek/i.test(s[0])?'#7299d3':/arı/i.test(s[0])?'#d8a73d':'#614635';
+ ball(0,.18,0,.15,.075,.07,col);ball(.14,.19,0,.06,.06,.06,'#302c24');
+ for(let side of [-1,1]){for(let j=0;j<3;j++)tube(-.1+j*.09,.06,side*.08,.012,.12,'#453b2d',.008,3);
+ if(/kelebek|yusufçuk|arı/i.test(s[0])){let w=/kelebek/i.test(s[0])?.32:.22;poly([[0,.21,0],[-.18,.28,side*w],[.03,.31,side*w*1.3],[.12,.22,0]],col);}}
+ }
+ else if(kind==='animal' && /tukan|baykuş|kartal|akbaba|balıkçıl|ördek/i.test(s[0])){
+ let col=/baykuş/i.test(s[0])?'#ddd8c4':/tukan/i.test(s[0])?'#343c3c':'#827963';
+ ball(0,.48,0,.32,.36,.23,col);ball(.22,.75,0,.21,.2,.19,col);ball(.43,.72,0,/tukan/i.test(s[0])?.27:.13,.09,.1,'#d49b43');
+ for(let side of [-1,1]){ball(0,.5,side*.2,.25,.2,.07,'#625c50');tube(0,0,side*.1,.035,.22,'#75654b',.025,4);ball(.33,.79,side*.15,.035,.035,.035,'#20221d');}
+ }
+ else if(kind==='animal' && /timsah|kertenkele|yengeç/i.test(s[0])){
+ let col=/yengeç/i.test(s[0])?'#b77a50':'#63784b';ball(0,.2,0,.65,.18,.28,col);ball(.6,.17,0,.35,.12,.2,col);ball(-.65,.15,0,.45,.1,.12,col);for(let side of [-1,1])for(let j=0;j<3;j++)tube(-.4+j*.35,0,side*.3,.07,.18,col,.05,4);
+ }
+ else if(kind==='animal'){let col=i===3?'#ad967e':i===7?'#c08c55':i===12||i===17?'#708e51':'#a18a6c';let small=/tavşan|kirpi|sincap|kurbağa/i.test(s[0]),h=/fil|zürafa/i.test(s[0])?2.7:small?.65:1; if(/zebra/i.test(s[0]))col='#d6d2bd';if(/kızıl panda|tilki/i.test(s[0]))col='#b77a43';if(/kurt/i.test(s[0]))col='#77776e';ball(0,.65*h,0,.65*h,.35*h,.32*h,col);ball(.55*h,.88*h,0,.28*h,.28*h,.26*h,col);for(let x of [-.38,.38])for(let z of [-.19,.19])tube(x*h,0,z*h,.085*h,.55*h,'#665744',.07*h,4);for(let z of [-.16,.16]){tube(.55*h,1.04*h,z*h,.09*h,(i===3?.42:.16)*h,col,.025*h,4);ball(.76*h,.94*h,z*h,.035*h,.035*h,.035*h,'#26251e')}ball(-.64*h,.72*h,0,.16*h,.14*h,.14*h,col)}
+ else if(kind==='flower'){tube(0,0,0,.025,.5,'#547e3e',.018,4);for(let j=0;j<5;j++){let a=j*1.256;ball(Math.cos(a)*.12,.53,Math.sin(a)*.12,.12,.06,.12,i===0?'#eee9d5':'#d78b96')}ball(0,.56,0,.08,.06,.08,'#e6b34c')}
+ else if(kind==='plant'||kind==='cactus'){for(let j=0;j<8;j++){let a=j*.785,rad=.15+r()*.22;let x=Math.cos(a)*rad,z=Math.sin(a)*rad,h=.35+r()*.5;poly([[0,0,0],[x-.06,h*.55,z],[x,h,z],[x+.06,h*.55,z]],'#62874c')}}else ball(0,.23,0,.6,.3,.48,'#807c71');meshes.set(i,m);return m}
+function model(o){let x=o.x,z=o.z,y=height(x,z),v=camera(x,y,z),s=species[o.i];if(v[2]<-(s[4]==='tree'?5:.8))return;let dist=Math.hypot(x-p.x,z-p.z);if(dist>(s[4]==='tree'?24:16))return;let angle=o.phase,co=Math.cos(angle),si=Math.sin(angle);if(s[4]==='tree'&&v[2]>.5)treeShadow(x,y,z,v);
+ for(let f of mesh(o.i)){let pts=f.v.map(a=>[x+a[0]*co-a[2]*si,y+a[1],z+a[0]*si+a[2]*co]);face(pts,f.col)}
+}
+// Small world-space grass blades, varied height and orientation.
+function grass(x,z,b,n){
+ let y=height(x,z)+.012;
+ for(let j=0;j<5;j++){
+ let a=n*30+j*2.399,dx=Math.cos(a)*(.12+n*.1),dz=Math.sin(a)*(.12+n*.1),h=.12+n*.25+(j%3)*.035;
+ let wx=-Math.sin(a)*.018,wz=Math.cos(a)*.018;
+ face([[x-wx,y,z-wz],[x+wx,y,z+wz],[x+dx*.65+wx*.5,y+h*.65,z+dz*.65+wz*.5],[x+dx,y+h,z+dz]],tint(colors[b],light*(.72+j*.075)));
+ }}
+function visible(o){return !species[o.i][5]||night}
+function notify(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,2600)}
+function check(){let a=[['İlk keşif',saved.found.length>=1],['Meraklı kâşif',saved.found.length>=5],['Doğa uzmanı',saved.found.length>=12],['Tüm canlılar',saved.found.length===species.length],['Bölge gezgini',saved.visited.length===biomes.length]];for(let [n,ok] of a)if(ok&&!saved.ach.includes(n)){saved.ach.push(n);notify('🏆 Başarım: '+n)}save()}
+function discover(){if(paused)return;if(!near){notify('Fotoğraf için bir canlıya yaklaş.');return}let i=near.i;if(!saved.found.includes(i)){saved.found.push(i);notify('📷 Keşfedildi: '+species[i][0]);check()}else notify('📷 '+species[i][0]+' zaten kayıtlı.')}
+$('photo').onclick=discover;
+function show(type){paused=true;keys={};$('modal').classList.add('open');let e=$('entries');e.innerHTML='';$('heading').textContent=type==='book'?'📖 Ansiklopedi':'🏆 Başarımlar';
+let rows=type==='book'?species.map((s,i)=>saved.found.includes(i)?[s[1]+' '+s[0],biomes[s[2]]+' · '+s[3]]:['🔒 Keşfedilmedi',biomes[s[2]]+' bölgesinde fotoğrafla keşfet.']):[['İlk keşif','1 canlı'],['Meraklı kâşif','5 farklı canlı'],['Doğa uzmanı','12 farklı canlı'],['Tüm canlılar',species.length+' farklı keşif'],['Bölge gezgini',biomes.length+' biyomu ziyaret et']].map(a=>[(saved.ach.includes(a[0])?'🏆 ':'🔒 ')+a[0],a[1]]);
+for(let [n,d] of rows){let el=document.createElement('div');el.className='entry';let b=document.createElement('b');b.textContent=n;el.append(b,document.createTextNode(d));e.append(el)}}
+$('book').onclick=()=>show('book');$('ach').onclick=()=>show('ach');$('close').onclick=()=>{paused=false;$('modal').classList.remove('open')};$('modal').onclick=e=>{if(e.target===$('modal'))$('close').click()};
+const map={ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'};
+addEventListener('keydown',e=>{let k=map[e.key]||e.key.toLowerCase();if(['w','a','s','d','f','escape'].includes(k)){e.preventDefault();if(k==='escape'){if(paused)$('close').click();return}if(k==='f'&&!e.repeat)discover();else keys[k]=true}});
+addEventListener('keyup',e=>keys[map[e.key]||e.key.toLowerCase()]=false);addEventListener('blur',()=>keys={});document.addEventListener('visibilitychange',()=>{if(document.hidden)keys={}});
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[b.dataset.k]=true};b.onpointerup=b.onpointercancel=()=>keys[b.dataset.k]=false});
+let lookId=null,dragY=0;c.onpointerdown=e=>{if(lookId!==null)return;lookId=e.pointerId;drag=e.clientX;dragY=e.clientY;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(lookId===e.pointerId&&drag!==null){yaw-=(e.clientX-drag)*.009;pitch=clamp(pitch-(e.clientY-dragY)*.006,-1.15,1.15);dragY=e.clientY;drag=e.clientX}};c.onpointerup=c.onpointercancel=e=>{if(e.pointerId===lookId){drag=null;lookId=null}};
+// Low-cost biome-specific surface grain, generated once and reused as a pattern.
+const groundPatterns=colors.map((col,b)=>{let t=document.createElement('canvas');t.width=t.height=96;let a=t.getContext('2d');a.fillStyle=col;a.fillRect(0,0,96,96);for(let j=0;j<1800;j++){let x=rand()*96,y=rand()*96;a.fillStyle=rand()<.5?'#19251520':'#ffffff20';a.fillRect(x,y,1+rand()*3,1+rand()*2)}return g.createPattern(t,'repeat')});
+let last=performance.now(),elapsed=0;
+function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(!paused){time+=dt;elapsed+=dt;day=(time%180)/180;night=day>.55;let dx=(keys.d?1:0)-(keys.a?1:0),dz=(keys.s?1:0)-(keys.w?1:0);move=!!(dx||dz);if(move){let len=Math.hypot(dx,dz),v=dt*4.5/len;let nx=clamp(p.x+(dx*Math.cos(yaw)+dz*Math.sin(yaw))*v,-69,69),nz=clamp(p.z+(-dx*Math.sin(yaw)+dz*Math.cos(yaw))*v,-69,69);p.x=nx;p.z=nz;}}
+cs=Math.cos(yaw);sn=Math.sin(yaw);scale=Math.min(W*.75,H*.95);eye=height(p.x,p.z)+1.65;light=night?.58:1;
+atmosphere();
+faces=[];
+// terrain tiles around camera, sorted with all scenery
+let baseX=Math.floor(p.x/step)*step,baseZ=Math.floor(p.z/step)*step;
+for(let x=baseX-24;x<=baseX+24;x+=step)for(let z=baseZ-24;z<=baseZ+24;z+=step){if(x< -72||x>70||z< -72||z>70)continue;let b=biome(x+step/2,z+step/2),col=water(x+step/2,z+step/2)?'#539bb2':colors[b];let pts=[[x,height(x,z),z],[x+step,height(x+step,z),z],[x+step,height(x+step,z+step),z+step],[x,height(x,z+step),z+step]];terrain(pts,tint(col,light*(.95+((Math.abs(x*17+z*31)%9)/100))),null);}
+for(let o of objs){if(!visible(o))continue;if((o.x-p.x)**2+(o.z-p.z)**2<19**2)model(o)}
+// World-anchored ground cover.
+ let gx=Math.floor(p.x),gz=Math.floor(p.z);
+ for(let ix=gx-7;ix<=gx+7;ix++)for(let iz=gz-7;iz<=gz+7;iz++){
+ let hash=Math.sin(ix*127.1+iz*311.7)*43758.5453,n=hash-Math.floor(hash);
+ let x=ix+.15+n*.65,z=iz+.18+(n*7.31%1)*.6,b=biome(x,z);
+ if(water(x,z))continue;
+ if(n>.22&&![1,2,8,12,14].includes(b))grass(x,z,b,n);
+ if(n>.38){let y=height(x,z)+.018,r=.06+n*.13;
+ face([[x-r,y,z-r*.4],[x+r,y,z],[x,y,z+r*.6]],tint(colors[b],light*(.78+n*.28)));}
+ }
+ faces.sort((a,b)=>b.depth-a.depth);for(let f of faces){if(f.sprite){g.globalAlpha=f.shadow?(night?.25:.85):(night?.72:1);g.drawImage(f.sprite,f.x,f.y,f.w,f.h);g.globalAlpha=1;continue}paintFace(f)}
+near=null;let dist=3.2;for(let o of objs){if(!visible(o)||Math.abs(o.x-p.x)>3.2||Math.abs(o.z-p.z)>3.2)continue;let d=Math.hypot(o.x-p.x,o.z-p.z);if(camera(o.x,height(o.x,o.z)+.5,o.z)[2]>.2&&d<dist){dist=d;near=o}}
+if(near&&camera(near.x,height(near.x,near.z)+2.3,near.z)[2]>.2){let q=proj(near.x,height(near.x,near.z)+2.3,near.z);g.fillStyle='#fff';g.font='bold 15px system-ui';g.textAlign='center';g.fillText('📷',q[0],q[1]);}
+let b=biome(p.x,p.z);if(!saved.visited.includes(b)){saved.visited.push(b);check()}
+let hud='<b>🌿 Doğa Kâşifi</b><br><small>'+biomes[b]+' · '+(night?'🌙 Gece':'☀️ Gündüz')+'<br>Keşif: '+saved.found.length+'/'+species.length+'</small>';if($('stats').innerHTML!==hud)$('stats').innerHTML='<b>🌿 Doğa Kâşifi</b><br><small>'+biomes[b]+' · '+(night?'🌙 Gece':'☀️ Gündüz')+'<br>Keşif: '+saved.found.length+'/'+species.length+'</small>';
+$('hint').textContent=near?'📷 '+(saved.found.includes(near.i)?species[near.i][0]:'Bilinmeyen canlı')+' — Fotoğraf çek':'Keşfetmek için canlılara yaklaş';
+requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></body></html>
