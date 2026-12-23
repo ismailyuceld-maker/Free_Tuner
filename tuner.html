@@ -19,23 +19,115 @@ let a=440,p=0,sel=0,ctx,osc,gain,stream,analyser,source,raf,live=false,lang='tr'
 function notes(){let n=+$('count').value;let arr=n===6?[...base]:n===7?['B1',...base]:['Fs1','B1',...base];if($('tuning').value==='drop')arr[0]=n===6?'D2':n===7?'A1':'E1';return arr}
 function name(n){return n.replace('Fs','F♯')}
 function freq(i=sel){return a*2**((midi[notes()[i]]-69)/12)}
-function draw(){let arr=notes();sel=Math.min(sel,arr.length-1);$('strings').replaceChildren();arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{sel=i;p=0;stopTone();draw()};$('strings').append(b)});display()}
+function draw(){let arr=notes();sel=Math.min(sel,arr.length-1);$('strings').replaceChildren();arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{resetTracking();sel=i;p=0;stopTone();draw()};$('strings').append(b)});display()}
 function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';$('aVal').textContent=a;$('pVal').textContent=(p>0?'+':'')+Math.round(p);$('aPtr').style.transform='rotate('+((a-440)*3)+'deg)';$('pPtr').style.transform='rotate('+p*2+'deg)';$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(osc)osc.frequency.setTargetAtTime(freq(),ctx.currentTime,.03)}
 for(let i=-6;i<=6;i++){let t=i*Math.PI/12;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1:150+113*Math.sin(t),y1:125-113*Math.cos(t),x2:150+101*Math.sin(t),y2:125-101*Math.cos(t),stroke:'#bbb','stroke-width':2}))l.setAttribute(k,v);$('ticks').append(l)}
 function audio(){ctx=ctx||new AudioContext();return ctx.resume()}
 function stopTone(){if(osc){osc.stop();osc.disconnect();osc=null}if(gain){gain.disconnect();gain=null}$('rPtr').style.transform='rotate(0deg)'}
 $('play').onclick=async()=>{try{stopTone();await audio();osc=ctx.createOscillator();gain=ctx.createGain();gain.gain.value=.07;osc.type='triangle';osc.frequency.value=freq();osc.connect(gain);gain.connect(ctx.destination);osc.start();$('rPtr').style.transform='rotate(45deg)'}catch(e){$('status').textContent='Audio unavailable'}};
 $('stop').onclick=stopTone;
-function reset(){sel=0;p=0;stopTone();draw()}
+function reset(){resetTracking();sel=0;p=0;stopTone();draw()}
 $('count').onchange=$('tuning').onchange=reset;
 $('aMinus').onclick=()=>{a=Math.max(420,a-1);display()};$('aPlus').onclick=()=>{a=Math.min(460,a+1);display()};
 $('pMinus').onclick=()=>{p=Math.max(-50,p-1);display()};$('pPlus').onclick=()=>{p=Math.min(50,p+1);display()};
 function micLabel(){$('mic').textContent=lang==='tr'?(live?'Mikrofonu kapat':'Mikrofonu aç'):(live?'Stop microphone':'Start microphone');$('mic').className=live?'active':''}
-function stopMic(){live=false;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(source)source.disconnect();stream=null;source=null;analyser=null;micLabel()}
-$('mic').onclick=async()=>{if(live){stopMic();return}try{if(!navigator.mediaDevices)throw Error();await audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});source=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();analyser.fftSize=4096;source.connect(analyser);live=true;micLabel();listen()}catch(e){stopMic();$('status').textContent=lang==='tr'?'Mikrofon izni gerekli':'Microphone permission required'}};
-function pitch(buf,sr){let rms=0;for(let v of buf)rms+=v*v;if(Math.sqrt(rms/buf.length)<.008)return 0;let min=Math.floor(sr/1000),max=Math.min(Math.floor(sr/35),buf.length/2),best=0,lag=0;let scores=[];for(let t=min;t<=max;t++){let x=0,y=0,z=0;for(let i=0;i<buf.length-t;i++){x+=buf[i]*buf[i+t];y+=buf[i]*buf[i];z+=buf[i+t]*buf[i+t]}scores[t]=x/Math.sqrt(y*z);if(scores[t]>best){best=scores[t];lag=t}}if(best<.78)return 0;for(let t=min+1;t<lag;t++){if(scores[t]>best*.92&&scores[t]>scores[t-1]&&scores[t]>=scores[t+1]){lag=t;break}}let d=(scores[lag-1]||0)-2*scores[lag]+(scores[lag+1]||0);let shift=d?((scores[lag-1]||0)-(scores[lag+1]||0))/(2*d):0;return sr/(lag+shift)}
-let last=0;function listen(){if(!live)return;let buf=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(buf);let c=$('wave'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.beginPath();g.strokeStyle='#a58afa';for(let i=0;i<600;i++){let y=30+buf[i*6]*24;i?g.lineTo(i,y):g.moveTo(i,y)}g.stroke();let f=pitch(buf,ctx.sampleRate);if(f){if($('mode').value==='auto'){let arr=notes();let best=0;for(let i=1;i<arr.length;i++)if(Math.abs(Math.log2(f/freq(i)))<Math.abs(Math.log2(f/freq(best))))best=i;if(best!==sel){sel=best;draw()}}let v=Math.max(-50,Math.min(50,1200*Math.log2(f/freq())));p=last===0?v:last*.65+v*.35;last=p;display();$('hz').textContent=f.toFixed(2)+' Hz'}else{last=0;$('status').textContent=lang==='tr'?'Ses bekleniyor':'Listening…'}raf=requestAnimationFrame(listen)}
+function stopMic(){resetTracking();live=false;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(source)source.disconnect();stream=null;source=null;analyser=null;micLabel()}
+$('mic').onclick=async()=>{if(live){stopMic();return}try{if(!navigator.mediaDevices)throw Error();await audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});source=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();analyser.fftSize=ctx.sampleRate>64000?8192:4096;source.connect(analyser);live=true;micLabel();listen()}catch(e){stopMic();$('status').textContent=lang==='tr'?'Mikrofon izni gerekli':'Microphone permission required'}};
+function pitch(buf,sr){
+  // Average adjacent samples before reducing the rate for the lag search.
+  const stride=Math.max(1,Math.floor(sr/12000));
+  const rate=sr/stride, n=Math.floor(buf.length/stride);
+  const samples=new Float32Array(n);
+  let mean=0, energy=0;
+  for(let i=0;i<n;i++){
+    let sum=0;
+    for(let j=0;j<stride;j++)sum+=buf[i*stride+j];
+    samples[i]=sum/stride;
+    mean+=samples[i];
+  }
+  mean/=n;
+  for(let i=0;i<n;i++){
+    samples[i]-=mean;
+    energy+=samples[i]*samples[i];
+  }
+  if(energy<n*.008**2)return 0;
+
+  // Keep higher harmonics in the search so they cannot alias to a lower string.
+  const min=Math.floor(rate/1000), max=Math.min(Math.ceil(rate/35),Math.floor(n/2));
+  const scores=new Float64Array(max+2);
+  for(let lag=min-1;lag<=max+1;lag++){
+    let xy=0,xx=0,yy=0;
+    for(let i=0;i<n-lag;i++){
+      const x=samples[i],y=samples[i+lag];
+      xy+=x*y;xx+=x*x;yy+=y*y;
+    }
+    scores[lag]=xy/Math.sqrt(xx*yy)||0;
+  }
+  const peaks=[];
+  let best=0;
+  for(let lag=min;lag<=max;lag++){
+    const left=scores[lag-1],mid=scores[lag],right=scores[lag+1];
+    if(mid<.78 || mid<=left || mid<right)continue;
+    const shift=(left-right)/(2*(left-2*mid+right));
+    const score=mid+.25*(right-left)*shift;
+    peaks.push({period:lag+shift,score});
+    best=Math.max(best,score);
+  }
+  // A weak fundamental makes half a period look almost periodic.
+  // Only break near-ties in favor of the shorter period.
+  const peak=peaks.find(candidate=>candidate.score>=best-.008);
+  return peak ? rate/peak.period : 0;
+}
+
+let last=null, candidate=-1, consecutive=0;
+function resetTracking(){
+  last=null;
+  candidate=-1;
+  consecutive=0;
+}
+function trackPitch(f){
+  if(!f){resetTracking();return false}
+  if($('mode').value==='auto'){
+    const distances=notes().map((_,i)=>Math.abs(1200*Math.log2(f/freq(i))));
+    const nearest=Math.min(...distances);
+    // Do not label an isolated overtone such as E3 as a distant open string.
+    if(nearest>170){resetTracking();return false}
+    const target=distances.indexOf(nearest);
+    if(candidate!==target){candidate=target;consecutive=0;last=null}
+    if(++consecutive<3)return false;
+    if(target!==sel){sel=target;draw()}
+  }
+  const cents=Math.max(-50,Math.min(50,1200*Math.log2(f/freq())));
+  p=last===null?cents:last*.65+cents*.35;
+  last=p;
+  display();
+  $('hz').textContent=f.toFixed(2)+' Hz';
+  return true;
+}
+$('mode').onchange=resetTracking;
+function listen(){
+  if(!live)return;
+  const buf=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  const c=$('wave'),g=c.getContext('2d');
+  g.clearRect(0,0,c.width,c.height);
+  g.beginPath();
+  g.strokeStyle='#a58afa';
+  for(let i=0;i<600;i++){
+    const y=30+buf[i*6]*24;
+    i?g.lineTo(i,y):g.moveTo(i,y);
+  }
+  g.stroke();
+  if(!trackPitch(pitch(buf,ctx.sampleRate))){
+    $('status').textContent=lang==='tr'?'Ses bekleniyor':'Listening…';
+    $('status').style.color='#c3bfce';
+    $('hz').textContent='— Hz';
+    if($('mode').value==='auto')$('note').textContent='—';
+  }
+  raf=requestAnimationFrame(listen);
+}
 $('lang').onchange=()=>{lang=$('lang').value;let en=lang==='en';document.documentElement.lang=lang;$('count').options[0].text=en?'6 strings':'6 tel';$('count').options[1].text=en?'7 strings':'7 tel';$('count').options[2].text=en?'8 strings':'8 tel';$('mode').options[0].text=en?'Automatic':'Otomatik';$('mode').options[1].text=en?'Manual':'Manuel';$('stringLabel').textContent=en?'Strings · Low to high':'Teller · Kalından inceye';$('needleLabel').textContent=en?'Needle':'İbre';$('refLabel').textContent=en?'Reference':'Referans';$('rVal').textContent=en?'Tone':'Ses';$('foot').textContent=en?'Free • Ad-free • Audio processed locally in your browser.':'Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.';micLabel();display()};
 draw();
 if(new URLSearchParams(location.search).get("lang")==="en"){$("lang").value="en";$("lang").onchange()}
 </script></html>
+
