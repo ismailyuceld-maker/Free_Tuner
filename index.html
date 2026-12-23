@@ -1,40 +1,232 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Tuner</title>
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141319">
+<title>Free Tuner — Ücretsiz gitar akort cihazı</title>
+<meta name="description" content="6, 7 ve 8 telli gitarını tarayıcıda akort et. Standard ve Drop akortları, mikrofon ve referans sesleri. Ücretsiz ve reklamsız.">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#141319;color:#eee;font:16px system-ui;min-height:100vh;display:grid;place-items:center;padding:16px}body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 20% 30%,#533177,transparent 55%),radial-gradient(ellipse at 80% 70%,#17664e,transparent 55%);background-size:130% 130%;animation:flow 14s ease-in-out infinite alternate}@keyframes flow{to{background-position:80% 70%;filter:hue-rotate(25deg)}}main{width:min(720px,100%);background:repeating-linear-gradient(110deg,#242329,#242329 3px,#29282e 4px,#242329 6px);border:5px solid #44424b;border-radius:24px;padding:clamp(12px,3vw,24px);box-shadow:0 15px 50px #0009,inset 0 0 20px #000}h1{text-align:center;letter-spacing:5px;color:#e2d7bd;margin:0 0 16px}section{background:linear-gradient(#484650,#26252c);border:1px solid #77727d;border-radius:14px;padding:14px}.screen{background:#101019;border:2px solid #08080b;border-radius:12px;text-align:center;padding:10px;box-shadow:inset 0 0 20px black}.screen svg{width:min(100%,360px);display:block;margin:auto}.note{font-size:48px;font-weight:800;color:#b0ffcd}.muted{color:#c3bfce;font-size:13px}button,select{font:inherit;color:#eee;background:#34313d;border:1px solid #686371;border-radius:9px;padding:9px;cursor:pointer}button:hover{border-color:#bda6e8}button.active{background:#174b36;border-color:#64ef9a;color:#a6ffc5;box-shadow:0 0 10px #40ff8750}.row,.strings{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.strings button{min-width:52px}.knobs{display:flex;justify-content:space-around;gap:10px;text-align:center;flex-wrap:wrap}.knob{width:56px;height:56px;border-radius:50%;background:repeating-conic-gradient(#777 0deg 3deg,#333 4deg 9deg);border:3px solid #777;position:relative;margin:8px auto;box-shadow:0 3px 6px #000}.knob:after{content:"";position:absolute;inset:6px;border-radius:50%;background:linear-gradient(130deg,#666,#17171a)}.pointer{position:absolute;inset:0;z-index:1}.pointer:before{content:"";position:absolute;top:3px;left:calc(50% - 2px);width:4px;height:12px;background:#e4dbbc;border-radius:2px}.adjust{display:flex;justify-content:center;gap:5px;margin-top:6px}.adjust button{padding:4px 12px}#status{font-size:13px;color:#80efad;margin:5px}footer{text-align:center;color:#bdb7ca;font-size:12px;margin-top:12px}#wave{width:100%;height:36px;opacity:.7}label{font-size:13px;color:#ddd}#mic{background:#594078}#mic.active{background:#174b36}button:focus-visible,select:focus-visible{outline:2px solid #bba2ff;outline-offset:2px}
-</style><main><h1>FREE TUNER</h1><section><div class="screen"><canvas id="wave" width="600" height="60"></canvas>
-<svg viewBox="0 0 300 150" aria-label="Akort ibresi"><path d="M30 125 A120 120 0 0 1 270 125" fill="none" stroke="#383541" stroke-width="13"/><path d="M139 5.5 A120 120 0 0 1 161 5.5" fill="none" stroke="#62ed91" stroke-width="13"/><g id="ticks"></g><path id="needle" d="M150 125 L150 25" stroke="#f1e9ff" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="125" r="7" fill="#bdb4ce"/><text x="20" y="145" fill="#aaa" font-size="10">LOW</text><text x="255" y="145" fill="#aaa" font-size="10">HIGH</text></svg>
-<div class="note" id="note">B1</div><div class="muted" id="hz"></div><div id="status">Hazır</div></div>
-<div class="row"><select id="lang" aria-label="Dil"><option value="tr">Türkçe</option><option value="en">English</option></select><select id="count" aria-label="Tel sayısı"><option value="6">6 tel</option><option value="7" selected>7 tel</option><option value="8">8 tel</option></select><select id="tuning" aria-label="Akort"><option value="standard">Standard</option><option value="drop">Drop</option></select><select id="mode"><option value="auto">Otomatik</option><option value="manual">Manuel</option></select></div>
-<div class="muted" id="stringLabel">Teller · Kalından inceye</div><div class="strings" id="strings"></div>
-<div class="row"><button id="mic">Mikrofonu aç</button></div>
-<div class="knobs"><div><div class="muted">A4 Hz</div><div class="knob"><div class="pointer" id="aPtr"></div></div><b id="aVal">440</b><div class="adjust"><button id="aMinus">−</button><button id="aPlus">+</button></div></div>
-<div><div class="muted" id="needleLabel">İbre</div><div class="knob"><div class="pointer" id="pPtr"></div></div><b id="pVal">0</b><div class="adjust"><button id="pMinus">−</button><button id="pPlus">+</button></div></div>
-<div><div class="muted" id="refLabel">Referans</div><div class="knob"><div class="pointer" id="rPtr"></div></div><b id="rVal">Ses</b><div class="adjust"><button id="play">▶</button><button id="stop">■</button></div></div></div>
-</section><footer id="foot">Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.</footer></main>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#94f5bb;--soft:#c9c6d1;--line:#ffffff21}
+body{margin:0;background:radial-gradient(ellipse 62% 72% at 6% 35%,#53317799,transparent 88%),radial-gradient(ellipse 53% 65% at 94% 59%,#17664e91,transparent 87%),#141319;color:#faf8f5;font:16px system-ui,sans-serif;min-height:100svh}
+header,main,footer{width:min(1140px,88%);margin:auto}
+header,nav,.brand,.cta,.demo,footer{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{height:94px;border-bottom:1px solid var(--line)}
+.brand{font-size:22px;font-weight:750;letter-spacing:-.8px;gap:11px}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px}
+.brand svg{color:var(--mint);width:36px;height:36px;stroke-width:2}
+nav{gap:30px}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+button{border:0;background:none;padding:0}
+nav,footer{font-size:14px;color:var(--soft)}
+#language{display:flex;gap:8px;align-items:center;border:1px solid #ffffff40;padding:8px 13px;border-radius:10px}
+#language svg{width:17px;height:17px}
+button:hover,footer a:hover{color:var(--mint)}
+:focus-visible{outline:3px solid #cfbaff;outline-offset:4px}
+.hero{display:grid;grid-template-columns:46% 48%;justify-content:space-between;align-items:center;padding:clamp(64px,10vh,130px) 0}
+.eyebrow,.panelTitle{font-size:12px;letter-spacing:2.4px;font-weight:700;text-transform:uppercase}
+.eyebrow{display:flex;align-items:center;gap:12px;color:#d8bafc}
+.eyebrow:before{content:"";width:31px;height:2px;background:currentColor}
+h1{font-size:clamp(64px,7.7vw,106px);line-height:1;letter-spacing:-.067em;margin:23px 0 24px;font-weight:750}
+em{color:var(--mint);font-style:normal}
+p{color:var(--soft);line-height:1.6;margin:0}
+.intro{font-size:clamp(17px,1.5vw,20px);max-width:415px;text-wrap:pretty}
+.cta{width:fit-content;gap:26px;font-weight:700;padding:17px 24px;background:var(--mint);color:#112a20;border-radius:13px;margin-top:32px;box-shadow:0 6px 30px #64ef9a18}
+.cta:hover{background:#b0ffcd}
+.cta svg{width:20px;height:20px;stroke-width:2.3}
+figure{margin:0;container-type:inline-size}
+.amp{position:relative;background:repeating-linear-gradient(110deg,#242329,#242329 3px,#302f35 4px,#242329 6px);border:1px solid #777680;border-radius:5cqw;padding:0 5cqw 5cqw;box-shadow:0 30px 44px -14px #000b,inset 0 2px 2px #fff4,inset 0 -5px 6px #0009,0 5px 0 #121117}
+.panelTitle{text-align:center;color:#e2d7bd;font-size:2.6cqw;line-height:10cqw;letter-spacing:.55cqw;text-shadow:0 2px 2px black}
+.screw{position:absolute;top:4cqw;left:4cqw;width:2cqw;height:2cqw;border-radius:50%;background:linear-gradient(130deg,#aaa,#555 43%,#19171c 44% 56%,#999 57%,#444);box-shadow:0 1px 3px black}
+.screw.right{left:auto;right:4cqw;transform:rotate(75deg)}
+.face{padding:2.6cqw;background:linear-gradient(#54525c,#302f37);border-radius:3cqw;border:1px solid #77727d;box-shadow:0 2px 4px #000b}
+.screen{background:radial-gradient(ellipse at bottom,#14282488,transparent 68%),#101019;border-radius:2cqw;box-shadow:inset 0 0 16px black,0 1px 1px #fff4;border:2px solid #08080b}
+.screen svg{width:100%;height:auto;display:block;stroke:none;fill:#bab8c7;font:13px monospace}
+#note{font:bold 58px system-ui;fill:#b0ffcd}
+#needle,#wave{filter:drop-shadow(0 0 4px #62ed9199)}
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:1.5cqw;margin-top:2.6cqw}
+.keys button{min-height:42px;font-size:max(14px,3cqw);padding:2cqw 0;background:linear-gradient(#474550,#2d2a34);border:1px solid #696673;box-shadow:0 2px 2px #121119;border-radius:1.5cqw;font-weight:600}
+.keys [aria-pressed=true]{color:#b0ffcd;background:#174b36;border-color:#64ef9a;box-shadow:0 0 10px #40ff8733}
+.demo{gap:9px;justify-content:center;margin-top:21px;color:var(--soft);font-size:14px}
+.demo svg{width:18px;color:var(--mint)}
+.features{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding:38px 0}
+article{padding:0 9%}
+article:first-child{padding-left:0}
+article:last-child{padding-right:0}
+article+article{border-left:1px solid var(--line)}
+article svg{color:var(--mint);width:27px;height:27px}
+h2{font-size:19px;margin:13px 0 7px;letter-spacing:-.45px}
+article p{font-size:15px}
+footer{padding:28px 0;font-size:13px}
+dialog{width:min(440px,92%);padding:30px;background:#242329;border:1px solid #55515e;border-radius:22px}
+dialog::backdrop{background:#08070ac9}
+dialog h2{margin-top:0;font-size:24px}
+dialog button{float:right;font-size:24px}
+ol{line-height:1.6;color:var(--soft);padding-left:22px}
+li{margin-top:14px}
+li::marker{color:var(--mint)}
+@media(max-width:800px){
+header{height:74px}.brand{font-size:18px;gap:6px}.brand svg{width:28px}nav{gap:14px;font-size:13px}
+#language{padding:7px 9px}#language svg{display:none}
+.hero{grid-template-columns:100%;gap:44px;text-align:center;padding:48px 0}
+.eyebrow,.cta,.intro,figure{margin-inline:auto}.eyebrow{justify-content:center;font-size:10px}.eyebrow:before{display:none}
+h1{font-size:clamp(60px,14vw,84px);margin:16px 0 20px}
+.cta{margin-top:24px;padding:15px 21px}figure{width:min(100%,500px)}
+.features{grid-template-columns:1fr;gap:26px;padding:32px 0}
+article{padding:0 0 0 44px!important;position:relative}article svg{position:absolute;left:0}article+article{border:0}h2{margin-top:0}
+}
+@media(max-width:370px){header{width:94%}nav{gap:8px;font-size:12px}.brand{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-16v20m4-15v10m4-13v16m4-11v6"/></svg>Free Tuner</div>
+<nav>
+<button id="help" data-en="How it works">Nasıl çalışır?</button>
+<button id="language" aria-label="Switch to English"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg><span data-en="TR">EN</span></button>
+</nav>
+</header>
+<main>
+<div class="hero">
+<div>
+<div class="eyebrow" data-en="Online guitar tuner">Online gitar akort cihazı</div>
+<h1><span data-en="Tune your">Gitarını</span><br><em data-en="guitar.">akort et.</em></h1>
+<p class="intro" data-en="Use your microphone or play a reference tone. Free, ad-free and right in your browser.">Mikrofonunu kullan ya da referans seslerini dinle. Doğrudan tarayıcında, ücretsiz ve reklamsız.</p>
+<a class="cta" href="tuner.html"><span data-en="Open tuner">Akort cihazını aç</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+</div>
+<figure>
+<div class="amp">
+<i class="screw"></i><i class="screw right"></i>
+<div class="panelTitle">FREE TUNER</div>
+<div class="face">
+<div class="screen">
+<svg viewBox="0 0 440 260" text-anchor="middle" aria-hidden="true">
+<path id="wave" stroke="#7beaa7" stroke-width="1.3" fill="none"/>
+<g id="ticks"></g>
+<path d="M201 68 Q220 65 239 68" stroke="#64ef9a" stroke-width="5" fill="none"/>
+<text x="41" y="175">♭</text><text x="399" y="175">♯</text>
+<g id="needle"><path d="M220 76 217 142h6Z" fill="#88ffac"/><circle cx="220" cy="142" r="5" fill="#88ffac"/></g>
+<text id="note" x="220" y="204">E2</text>
+<text id="hz" x="220" y="235" style="font-size:16px">82.41 Hz</text>
+</svg>
+</div>
+<div class="keys"></div>
+</div>
+</div>
+<figcaption class="demo"><svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 9q3 3 0 6m3-9q6 6 0 12"/></svg><span data-en="Select a string to hear it">Bir tele dokun, sesini dinle</span></figcaption>
+</figure>
+</div>
+<section class="features">
+<article><svg viewBox="0 0 24 24"><path d="M4 3v18M12 3v18M20 3v18M2 8h4m4 8h4m4-10h4" stroke-width="2"/></svg>
+<h2 data-en="6, 7 or 8 strings">6, 7 veya 8 tel</h2><p data-en="Choose Standard or Drop tuning for your guitar.">Gitarına uygun tel sayısını ve Standard ya da Drop akordunu seç.</p></article>
+<article><svg viewBox="0 0 24 24"><path d="M2 18a10 10 0 0 1 20 0M12 17l5-7M5 13l1 1m6-6v2m7 4-1 1"/><circle cx="12" cy="18" r="1.5"/></svg>
+<h2 data-en="Automatic or manual">Otomatik veya manuel</h2><p data-en="Let Free Tuner detect the string or choose it yourself.">Çaldığın teli Free Tuner algılasın ya da akort edeceğin teli kendin seç.</p></article>
+<article><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></svg>
+<h2 data-en="Your audio stays private">Sesin cihazında kalır</h2><p data-en="Your microphone audio is processed in your browser and never sent to a server.">Mikrofon sesi tarayıcında işlenir ve hiçbir sunucuya gönderilmez.</p></article>
+</section>
+</main>
+<footer><span>Free Tuner</span><a href="https://github.com/ismailyuceld-maker/Free_Tuner">GitHub ↗</a></footer>
+<dialog aria-labelledby="guide">
+<form method="dialog"><button aria-label="Kapat / Close">×</button></form>
+<h2 id="guide" data-en="How it works">Nasıl çalışır?</h2>
+<ol>
+<li data-en="Open the tuner and choose your string count and tuning.">Akort cihazını aç. Tel sayısını ve akort düzenini seç.</li>
+<li data-en="Enable your microphone and play one string at a time.">Mikrofonu açıp erişime izin ver. Telleri tek tek çal.</li>
+<li data-en="Tighten the string if the needle points left, loosen it if it points right. Aim for the green center.">İbre soldaysa teli biraz sık, sağdaysa gevşet. İbre ortadaki yeşil alana gelene kadar tekrar çal.</li>
+</ol>
+<p data-en="Without a microphone, select a string and press ▶ to match its pitch by ear.">Mikrofon kullanmadan akort etmek için bir tel seçip ▶ düğmesine bas ve duyduğun sesi gitarınla eşleştir.</p>
+</dialog>
 <script>
-const $=id=>document.getElementById(id);
-const midi={E1:28,Fs1:30,A1:33,B1:35,D2:38,E2:40,A2:45,D3:50,G3:55,B3:59,E4:64};
-const base=['E2','A2','D3','G3','B3','E4'];
-let a=440,p=0,sel=0,ctx,osc,gain,stream,analyser,source,raf,live=false,lang='tr',reading=false;
-function notes(){let n=+$('count').value;let arr=n===6?[...base]:n===7?['B1',...base]:['Fs1','B1',...base];if($('tuning').value==='drop')arr[0]=n===6?'D2':n===7?'A1':'E1';return arr}
-function name(n){return n.replace('Fs','F♯')}
-function freq(i=sel){return a*2**((midi[notes()[i]]-69)/12)}
-function draw(){let arr=notes();sel=Math.min(sel,arr.length-1);$('strings').replaceChildren();arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{sel=i;p=0;stopTone();draw()};$('strings').append(b)});display()}
-function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';$('aVal').textContent=a;$('pVal').textContent=(p>0?'+':'')+Math.round(p);$('aPtr').style.transform='rotate('+((a-440)*3)+'deg)';$('pPtr').style.transform='rotate('+p*2+'deg)';$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(osc)osc.frequency.setTargetAtTime(freq(),ctx.currentTime,.03)}
-for(let i=-6;i<=6;i++){let t=i*Math.PI/12;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1:150+113*Math.sin(t),y1:125-113*Math.cos(t),x2:150+101*Math.sin(t),y2:125-101*Math.cos(t),stroke:'#bbb','stroke-width':2}))l.setAttribute(k,v);$('ticks').append(l)}
-function audio(){ctx=ctx||new AudioContext();return ctx.resume()}
-function stopTone(){if(osc){osc.stop();osc.disconnect();osc=null}if(gain){gain.disconnect();gain=null}$('rPtr').style.transform='rotate(0deg)'}
-$('play').onclick=async()=>{try{stopTone();await audio();osc=ctx.createOscillator();gain=ctx.createGain();gain.gain.value=.07;osc.type='triangle';osc.frequency.value=freq();osc.connect(gain);gain.connect(ctx.destination);osc.start();$('rPtr').style.transform='rotate(45deg)'}catch(e){$('status').textContent='Audio unavailable'}};
-$('stop').onclick=stopTone;
-function reset(){sel=0;p=0;stopTone();draw()}
-$('count').onchange=$('tuning').onchange=reset;
-$('aMinus').onclick=()=>{a=Math.max(420,a-1);display()};$('aPlus').onclick=()=>{a=Math.min(460,a+1);display()};
-$('pMinus').onclick=()=>{p=Math.max(-50,p-1);display()};$('pPlus').onclick=()=>{p=Math.min(50,p+1);display()};
-function micLabel(){$('mic').textContent=lang==='tr'?(live?'Mikrofonu kapat':'Mikrofonu aç'):(live?'Stop microphone':'Start microphone');$('mic').className=live?'active':''}
-function stopMic(){live=false;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(source)source.disconnect();stream=null;source=null;analyser=null;micLabel()}
-$('mic').onclick=async()=>{if(live){stopMic();return}try{if(!navigator.mediaDevices)throw Error();await audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});source=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();analyser.fftSize=4096;source.connect(analyser);live=true;micLabel();listen()}catch(e){stopMic();$('status').textContent=lang==='tr'?'Mikrofon izni gerekli':'Microphone permission required'}};
-function pitch(buf,sr){let rms=0;for(let v of buf)rms+=v*v;if(Math.sqrt(rms/buf.length)<.008)return 0;let min=Math.floor(sr/1000),max=Math.min(Math.floor(sr/35),buf.length/2),best=0,lag=0;let scores=[];for(let t=min;t<=max;t++){let x=0,y=0,z=0;for(let i=0;i<buf.length-t;i++){x+=buf[i]*buf[i+t];y+=buf[i]*buf[i];z+=buf[i+t]*buf[i+t]}scores[t]=x/Math.sqrt(y*z);if(scores[t]>best){best=scores[t];lag=t}}if(best<.78)return 0;for(let t=min+1;t<lag;t++){if(scores[t]>best*.92&&scores[t]>scores[t-1]&&scores[t]>=scores[t+1]){lag=t;break}}let d=(scores[lag-1]||0)-2*scores[lag]+(scores[lag+1]||0);let shift=d?((scores[lag-1]||0)-(scores[lag+1]||0))/(2*d):0;return sr/(lag+shift)}
-let last=0;function listen(){if(!live)return;let buf=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(buf);let c=$('wave'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.beginPath();g.strokeStyle='#a58afa';for(let i=0;i<600;i++){let y=30+buf[i*6]*24;i?g.lineTo(i,y):g.moveTo(i,y)}g.stroke();let f=pitch(buf,ctx.sampleRate);if(f){if($('mode').value==='auto'){let arr=notes();let best=0;for(let i=1;i<arr.length;i++)if(Math.abs(Math.log2(f/freq(i)))<Math.abs(Math.log2(f/freq(best))))best=i;if(best!==sel){sel=best;draw()}}let v=Math.max(-50,Math.min(50,1200*Math.log2(f/freq())));p=last===0?v:last*.65+v*.35;last=p;display();$('hz').textContent=f.toFixed(2)+' Hz'}else{last=0;$('status').textContent=lang==='tr'?'Ses bekleniyor':'Listening…'}raf=requestAnimationFrame(listen)}
-$('lang').onchange=()=>{lang=$('lang').value;let en=lang==='en';document.documentElement.lang=lang;$('count').options[0].text=en?'6 strings':'6 tel';$('count').options[1].text=en?'7 strings':'7 tel';$('count').options[2].text=en?'8 strings':'8 tel';$('mode').options[0].text=en?'Automatic':'Otomatik';$('mode').options[1].text=en?'Manual':'Manuel';$('stringLabel').textContent=en?'Strings · Low to high':'Teller · Kalından inceye';$('needleLabel').textContent=en?'Needle':'İbre';$('refLabel').textContent=en?'Reference':'Referans';$('rVal').textContent=en?'Tone':'Ses';$('foot').textContent=en?'Free • Ad-free • Audio processed locally in your browser.':'Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.';micLabel();display()};
-draw();
-</script></html>
+const $ = selector => document.querySelector(selector);
+$('#help').onclick = () => $('dialog').showModal();
+const labels = [...document.querySelectorAll('[data-en]')];
+labels.forEach(el => el.dataset.tr = el.textContent);
+$('#language').onclick = () => {
+  const english = document.documentElement.lang === 'tr';
+  const lang = english ? 'en' : 'tr';
+  document.documentElement.lang = lang;
+  labels.forEach(el => el.textContent = el.dataset[lang]);
+  $('#language').ariaLabel = english ? 'Türkçeye geç' : 'Switch to English';
+  document.title = english ? 'Free Tuner — Online guitar tuner' : 'Free Tuner — Ücretsiz gitar akort cihazı';
+  $('.cta').href = english ? 'tuner.html?lang=en' : 'tuner.html';
+};
+for(let i=-25;i<=25;i++){
+  const tick = document.createElementNS('http://www.w3.org/2000/svg','path');
+  const major = i%5 === 0;
+  tick.setAttribute('d','M220 46v'+(major?16:8));
+  tick.setAttribute('transform','rotate('+i*2.4+' 220 245)');
+  tick.setAttribute('stroke',Math.abs(i)<3?'#94f5bb':major?'#e2d7bd':'#868290');
+  tick.setAttribute('stroke-width',major?2.5:1.4);
+  $('#ticks').append(tick);
+  if(major && Math.abs(i)<25){
+    const label = document.createElementNS(tick.namespaceURI,'text');
+    const angle = i*2.4*Math.PI/180;
+    label.setAttribute('x',220+157*Math.sin(angle));
+    label.setAttribute('y',249-157*Math.cos(angle));
+    label.textContent = i===0?'':(i>0?'+':'')+i*2;
+    $('#ticks').append(label);
+  }
+}
+function wave(index){
+  const points = [];
+  for(let x=0;x<=400;x++){
+    const phase=x*(.18+.022*index);
+    const amplitude=Math.sin(Math.PI*x/400)**2*(9+6*Math.sin(x*.073));
+    points.push((x?'L':'M')+(x+20)+' '+(23+amplitude*Math.sin(phase)).toFixed(2));
+  }
+  $('#wave').setAttribute('d',points.join(' '));
+}
+wave(0);
+let context, tone;
+function silence(){
+  if(!tone) return;
+  const now=context.currentTime;
+  tone.volume.gain.cancelScheduledValues(now);
+  tone.volume.gain.setTargetAtTime(0,now,.012);
+  tone.source.stop(now+.06);
+  tone=null;
+}
+window.addEventListener('pagehide',silence);
+const strings = ['E2','A2','D3','G3','B3','E4'];
+strings.forEach((note,index)=>{
+  const frequency=440*2**(([40,45,50,55,59,64][index]-69)/12);
+  const key=document.createElement('button');
+  key.textContent=note;
+  key.setAttribute('aria-pressed',index===0);
+  key.onclick=async()=>{
+    $('.keys [aria-pressed=true]').setAttribute('aria-pressed',false);
+    key.setAttribute('aria-pressed',true);
+    $('#note').textContent=note;
+    $('#hz').textContent=frequency.toFixed(2)+' Hz';
+    wave(index);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      $('#needle').style.transformOrigin='220px 142px';
+      $('#needle').animate([{transform:'rotate(-14deg)'},{transform:'rotate(4deg)'},{transform:'rotate(0)'}],450);
+    }
+    try{
+      context ??= new AudioContext();
+      await context.resume();
+      silence();
+      const source=context.createOscillator(), volume=context.createGain();
+      source.type='triangle';
+      source.frequency.value=frequency;
+      const now=context.currentTime;
+      volume.gain.setValueAtTime(0,now);
+      volume.gain.linearRampToValueAtTime(.13,now+.018);
+      volume.gain.exponentialRampToValueAtTime(.0001,now+2.6);
+      source.connect(volume).connect(context.destination);
+      source.start();
+      source.stop(now+2.7);
+      tone={source,volume};
+      source.onended=()=>{if(tone?.source===source) tone=null};
+    }catch{
+      $('.demo span').textContent=document.documentElement.lang==='tr'?'Ses çalınamadı':'Audio unavailable';
+    }
+  };
+  $('.keys').append(key);
+});
+</script>
+</body>
+</html>
