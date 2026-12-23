@@ -1,0 +1,65 @@
+// Run with node tests/pitch.cjs. No microphone or browser required.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync(__dirname+'/../tuner.html','utf8');
+const controls={};
+const element=()=>({style:{},setAttribute(){},replaceChildren(){},append(){}});
+const document={
+  getElementById:id=>controls[id]??=element(),
+  createElement:element,createElementNS:element
+};
+for(const [id,value] of Object.entries({count:'6',mode:'auto',tuning:'standard'})){
+  document.getElementById(id).value=value;
+}
+const app=vm.runInNewContext(html.split('<script>')[1].split('</script>')[0]+
+  '\n;({pitch,trackPitch,resetTracking,notes,freq,reset})',
+  {document,location:{search:''},URLSearchParams,Float32Array,Float64Array,Math});
+let seed=41;
+const noise=()=>((seed=seed*16807%2147483647)/2147483647-.5);
+function signal(hz,sr,harmonics){
+  return Float32Array.from({length:sr>64000?8192:4096},(_,i)=>{
+    const phase=2*Math.PI*i*hz/sr;
+    const sample=harmonics.reduce((s,v,k)=>s+v*Math.sin((k+1)*phase+.3*k),0);
+    return .34*sample*Math.exp(-3*i/sr)+.005*noise()+.015;
+  });
+}
+let cases=0,worst=0;
+for(const sr of [44100,48000,96000]){
+  for(const count of ['6','7','8'])for(const tuning of ['standard','drop']){
+    controls.count.value=count;
+    controls.tuning.value=tuning;
+    app.reset();
+    for(const [index,note] of app.notes().entries()){
+      for(const partials of [[1],[.1,1],[.15,.1,1],[.6,1,.3,.15]]){
+        for(const offset of [-25,0,25]){
+          const hz=app.freq(index)*2**(offset/1200);
+          const f=app.pitch(signal(hz,sr,partials),sr);
+          const error=Math.abs(1200*Math.log2(f/hz));
+          assert(error<2,JSON.stringify({sr,note,partials,offset,hz,f}));
+          worst=Math.max(worst,error);
+          app.resetTracking();
+          for(let j=0;j<3;j++)app.trackPitch(f);
+          assert.equal(controls.note.textContent,note.replace('Fs','F♯'));
+          cases++;
+        }
+      }
+    }
+  }
+}
+controls.count.value='6';
+controls.tuning.value='standard';
+app.reset();
+const read=f=>Array.from({length:3},()=>app.trackPitch(f)).pop();
+assert(read(82.41));
+assert(!app.trackPitch(146.83));
+assert.equal(controls.note.textContent,'E2');
+assert(!read(164.81));
+assert(read(146.83));
+assert.equal(controls.note.textContent,'D3');
+controls.mode.value='manual';
+assert(read(82.41));
+assert.equal(controls.note.textContent,'D3');
+assert.equal(app.pitch(new Float32Array(4096),48000),0);
+assert.equal(app.pitch(Float32Array.from({length:4096},noise),48000),0);
+console.log(cases,'pitch cases passed, worst error',worst.toFixed(2),'cents');
