@@ -65,16 +65,112 @@ body{padding-bottom:36px}
 const $=id=>document.getElementById(id);
 const midi={E1:28,Fs1:30,A1:33,B1:35,D2:38,E2:40,A2:45,D3:50,G3:55,B3:59,E4:64};
 const base=['E2','A2','D3','G3','B3','E4'];
-let a=440,p=0,sel=0,ctx,osc,gain,stream,analyser,source,raf,live=false,lang='tr',reading=false;
+let a=440,p=0,sel=0,ctx,tone,gain,stream,analyser,source,raf,live=false,lang='tr',reading=false;
 function notes(){let n=+$('count').value;let arr=n===6?[...base]:n===7?['B1',...base]:['Fs1','B1',...base];if($('tuning').value==='drop')arr[0]=n===6?'D2':n===7?'A1':'E1';return arr}
 function name(n){return n.replace('Fs','F♯')}
 function freq(i=sel){return a*2**((midi[notes()[i]]-69)/12)}
 function draw(){let arr=notes();sel=Math.min(sel,arr.length-1);$('strings').replaceChildren();arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{resetTracking();sel=i;p=0;stopTone();draw()};$('strings').append(b)});display()}
-function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';syncControls();$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(osc)osc.frequency.setTargetAtTime(freq(),ctx.currentTime,.03)}
+function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';syncControls();$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(tone)tone.playbackRate.setTargetAtTime(freq()/baseHz,ctx.currentTime,.012)}
 for(let i=-6;i<=6;i++){let t=i*Math.PI/12;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1:150+113*Math.sin(t),y1:125-113*Math.cos(t),x2:150+101*Math.sin(t),y2:125-101*Math.cos(t),stroke:'#bbb','stroke-width':2}))l.setAttribute(k,v);$('ticks').append(l)}
 function audio(){ctx=ctx||new AudioContext();return ctx.resume()}
-function stopTone(){if(osc){osc.stop();osc.disconnect();osc=null}if(gain){gain.disconnect();gain=null}$('play').className=''}
-$('play').onclick=async()=>{try{stopTone();await audio();osc=ctx.createOscillator();gain=ctx.createGain();gain.gain.value=volume*.0014;osc.type='triangle';osc.frequency.value=freq();osc.connect(gain);gain.connect(ctx.destination);osc.start();$('play').className='active'}catch(e){$('status').textContent='Audio unavailable'}};
+// Render one pluck at a fixed rate. Web Audio resamples it for the output device.
+function guitarPluck(hz,rate=32000){
+  const pcm=new Float32Array(Math.round(rate*3.6));
+  const tau=2*Math.PI;
+  // Damped sinusoid with a short attack. Rotate the phase without a per-sample sine.
+  function mode(f,amplitude,seconds,phase,attack){
+    const step=tau*f/rate, decay=Math.exp(-1/(seconds*rate));
+    const c=Math.cos(step)*decay,s=Math.sin(step)*decay;
+    let x=amplitude*Math.cos(phase),y=amplitude*Math.sin(phase);
+    const rise=Math.exp(-1/(attack*rate));
+    let transient=1;
+    const end=Math.min(pcm.length,Math.ceil(seconds*rate*8));
+    for(let i=0;i<end;i++){
+      pcm[i]+=y*(1-transient);
+      transient*=rise;
+      const next=x*c-y*s;
+      y=x*s+y*c;
+      x=next;
+    }
+  }
+
+  // The pluck position shapes the spectrum. A little string stiffness stretches
+  // the upper partials while leaving the fundamental at the requested frequency.
+  const position=.176+.015*Math.log2(hz/110);
+  const stiffness=.000008;
+  const resonance=(f,center,width)=>1/(1+((f-center)/width)**2);
+  for(let k=1;k<=64;k++){
+    const f=hz*k*Math.sqrt(1+stiffness*(k*k-1));
+    if(f>8500)break;
+    const body=.76+.45*resonance(f,105,32)+.6*resonance(f,205,54)
+      +.36*resonance(f,385,80)+.25*resonance(f,760,170);
+    const amp=body*Math.sin(Math.PI*k*position)/k**1.25;
+    const sustain=1/(.68+.0011*f+.063*k);
+    const phase=.55*Math.sin(k*2.3)+.12*k;
+    mode(f,amp,sustain,phase,.0018);
+    // The two vibration directions of the string decay at different rates.
+    mode(f*1.0007,amp*.22,sustain*1.35,phase+.65,.006);
+    mode(f,amp*.58,.065,phase+.1,.0007);
+  }
+  for(const [f,level,time] of [[103,.12,.045],[202,.14,.036],[376,.09,.028],[710,.05,.019]]){
+    mode(f,level,time,0,.0009);
+  }
+  // Short, band-limited pick noise. Keep the loop boundary silent.
+  let seed=29,low=0,high=0,peak=0;
+  for(let i=0;i<pcm.length;i++){
+    if(i<rate*.06){
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+      low+=.69*(seed/2147483648-1-low);
+      high+=.12*(low-high);
+      pcm[i]+=.29*(low-high)*Math.exp(-i/(rate*.009))*Math.min(1,i/(rate*.0008));
+    }
+    pcm[i]*=Math.min(1,(pcm.length-1-i)/(rate*.23));
+    peak=Math.max(peak,Math.abs(pcm[i]));
+  }
+  const scale=.88/peak;
+  for(let i=0;i<pcm.length;i++)pcm[i]*=scale;
+  return pcm;
+}
+
+let playRequest=0, baseHz=0;
+function stopTone(){
+  playRequest++;
+  if(tone){
+    const old=tone,level=gain,now=ctx.currentTime;
+    level.gain.cancelScheduledValues(now);
+    level.gain.setTargetAtTime(0,now,.006);
+    old.onended=()=>{old.disconnect();level.disconnect()};
+    old.stop(now+.04);
+    tone=null;
+    gain=null;
+  }
+  $('play').className='';
+}
+$('play').onclick=async()=>{
+  stopTone();
+  const request=playRequest;
+  try{
+    await audio();
+    if(request!==playRequest)return;
+    const rate=32000;
+    baseHz=freq();
+    const samples=guitarPluck(baseHz,rate);
+    const buffer=ctx.createBuffer(1,samples.length,rate);
+    buffer.copyToChannel(samples,0);
+    tone=ctx.createBufferSource();
+    tone.buffer=buffer;
+    tone.loop=true;
+    gain=ctx.createGain();
+    gain.gain.value=volume*.003;
+    tone.connect(gain);
+    gain.connect(ctx.destination);
+    tone.start();
+    $('play').className='active';
+  }catch(e){
+    $('play').className='';
+    $('status').textContent=lang==='tr'?'Ses çalınamadı':'Audio unavailable';
+  }
+};
 $('stop').onclick=stopTone;
 function reset(){resetTracking();sel=0;p=0;stopTone();draw()}
 $('count').onchange=$('tuning').onchange=reset;
@@ -84,7 +180,7 @@ const controls=[
   {id:'p',min:-50,max:50,initial:0,get:()=>p,set:v=>{p=v;display()}},
   {id:'r',min:0,max:100,initial:50,get:()=>volume,set:v=>{
     volume=v;
-    if(gain)gain.gain.setTargetAtTime(volume*.0014,ctx.currentTime,.015);
+    if(gain)gain.gain.setTargetAtTime(volume*.003,ctx.currentTime,.015);
     syncControls();
   }}
 ];
