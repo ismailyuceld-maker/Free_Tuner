@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync(__dirname+'/../tuner.html','utf8');
 const controls={};
-const element=()=>({style:{},setAttribute(){},replaceChildren(){},append(){}});
+const element=()=>({style:{setProperty(){}},classList:{toggle(){}},setAttribute(){},replaceChildren(){},append(){}});
 const document={
   getElementById:id=>controls[id]??=element(),
   createElement:element,createElementNS:element
@@ -63,3 +63,26 @@ assert.equal(controls.note.textContent,'D3');
 assert.equal(app.pitch(new Float32Array(4096),48000),0);
 assert.equal(app.pitch(Float32Array.from({length:4096},noise),48000),0);
 console.log(cases,'pitch cases passed, worst error',worst.toFixed(2),'cents');
+
+// The digital fields, drag gestures, step buttons and dial positions share state.
+for(const [id,initial,limit,pixels] of [['a',440,460,6],['p',0,50,3],['r',50,100,3]]){
+  const field=controls[id+'Val'],dial=controls[id+'Dial'];
+  controls[id+'Reset'].onclick();
+  assert.equal(field.value,initial);
+  const before=controls[id+'Ptr'].style.transform;
+  controls[id+'Plus'].onclick();
+  assert.equal(field.value,initial+1);
+  assert.notEqual(controls[id+'Ptr'].style.transform,before);
+  controls[id+'Minus'].onclick();
+  dial.focus=dial.setPointerCapture=()=>{};
+  dial.onpointerdown({pointerId:1,button:0,clientX:0,clientY:100});
+  dial.onpointermove({pointerId:1,clientX:0,clientY:100-5*pixels});
+  dial.onlostpointercapture();
+  assert.equal(field.value,initial+5);
+  field.valueAsNumber=999;
+  field.onblur();
+  assert.equal(field.value,limit);
+  controls[id+'Reset'].onclick();
+  assert.equal(controls[id+'Ptr'].style.transform,before);
+}
+console.log('Control tests passed');
