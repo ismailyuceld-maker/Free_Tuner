@@ -1,15 +1,65 @@
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Tuner</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#141319;color:#eee;font:16px system-ui;min-height:100vh;display:grid;place-items:center;padding:16px}body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 20% 30%,#533177,transparent 55%),radial-gradient(ellipse at 80% 70%,#17664e,transparent 55%);background-size:130% 130%;animation:flow 14s ease-in-out infinite alternate}@keyframes flow{to{background-position:80% 70%;filter:hue-rotate(25deg)}}main{width:min(720px,100%);background:repeating-linear-gradient(110deg,#242329,#242329 3px,#29282e 4px,#242329 6px);border:5px solid #44424b;border-radius:24px;padding:clamp(12px,3vw,24px);box-shadow:0 15px 50px #0009,inset 0 0 20px #000}h1{text-align:center;letter-spacing:5px;color:#e2d7bd;margin:0 0 16px}section{background:linear-gradient(#484650,#26252c);border:1px solid #77727d;border-radius:14px;padding:14px}.screen{background:#101019;border:2px solid #08080b;border-radius:12px;text-align:center;padding:10px;box-shadow:inset 0 0 20px black}.screen svg{width:min(100%,360px);display:block;margin:auto}.note{font-size:48px;font-weight:800;color:#b0ffcd}.muted{color:#c3bfce;font-size:13px}button,select{font:inherit;color:#eee;background:#34313d;border:1px solid #686371;border-radius:9px;padding:9px;cursor:pointer}button:hover{border-color:#bda6e8}button.active{background:#174b36;border-color:#64ef9a;color:#a6ffc5;box-shadow:0 0 10px #40ff8750}.row,.strings{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.strings button{min-width:52px}.knobs{display:flex;justify-content:space-around;gap:10px;text-align:center;flex-wrap:wrap}.knob{width:56px;height:56px;border-radius:50%;background:repeating-conic-gradient(#777 0deg 3deg,#333 4deg 9deg);border:3px solid #777;position:relative;margin:8px auto;box-shadow:0 3px 6px #000}.knob:after{content:"";position:absolute;inset:6px;border-radius:50%;background:linear-gradient(130deg,#666,#17171a)}.pointer{position:absolute;inset:0;z-index:1}.pointer:before{content:"";position:absolute;top:3px;left:calc(50% - 2px);width:4px;height:12px;background:#e4dbbc;border-radius:2px}.adjust{display:flex;justify-content:center;gap:5px;margin-top:6px}.adjust button{padding:4px 12px}#status{font-size:13px;color:#80efad;margin:5px}footer{text-align:center;color:#bdb7ca;font-size:12px;margin-top:12px}#wave{width:100%;height:36px;opacity:.7}label{font-size:13px;color:#ddd}#mic{background:#594078}#mic.active{background:#174b36}button:focus-visible,select:focus-visible{outline:2px solid #bba2ff;outline-offset:2px}
+body{padding-bottom:36px}
+.knobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.control{min-width:0;padding:10px 6px;background:#16151d80;border:1px solid #69657080;border-radius:14px}
+.control label{display:block;color:#e2d7bd;font-weight:600}
+.dial{display:block;position:relative;isolation:isolate;border-radius:50%;width:76px;height:76px;margin:8px auto;cursor:ns-resize;touch-action:none;user-select:none;background:conic-gradient(from 45deg,transparent 90deg,#42404b 90deg 360deg)}
+.dial:before{content:"";position:absolute;inset:0;border-radius:inherit;background:conic-gradient(from 225deg,#80efad var(--arc),transparent 0)}
+.knob{position:absolute;inset:6px;margin:0;width:auto;height:auto}
+.dial:focus-visible{outline:2px solid #bba2ff;outline-offset:3px}
+.value{display:flex;align-items:center;justify-content:center;background:#101019;border:1px solid #54515d;border-radius:9px;margin:auto;width:min(100%,125px);height:40px;color:#b0ffcd}
+.value:focus-within{border-color:#bba2ff}
+.value input{background:none;color:inherit;border:0;font:700 20px monospace;text-align:center;width:5ch;outline:none;padding:0;appearance:textfield}
+.value input::-webkit-inner-spin-button,.value input::-webkit-outer-spin-button{appearance:none}
+.value span{font:13px monospace;color:#cac6d1}
+.adjust{gap:6px;margin:8px auto 0;max-width:158px}
+.adjust button{flex:1;min-width:0;padding:0;min-height:40px;font-size:19px}
+.adjust .restore{color:#cfc4e2;font-size:16px}
+#transport{display:flex;justify-content:center;gap:8px;margin-top:10px}
+#transport button{font-size:14px;min-height:40px}
+#hint{text-align:center;margin:12px 0 0}
+.control.locked .dial{cursor:default}
+.control button:disabled{opacity:.4;cursor:default}
+@media(max-width:560px){
+ body{padding:6px 6px 32px}main{padding:7px;border-width:3px}section{padding:7px}
+ .knobs{gap:4px}.control{padding:9px 2px}.adjust{gap:2px;flex-wrap:wrap}
+ .adjust .restore{order:3;flex-basis:100%;min-height:32px;background:transparent;border:0}
+ .value input{font-size:17px}.value span{font-size:11px}
+ .strings{gap:4px}.strings button{min-width:36px;padding:8px 5px}
+}
 </style><main><h1>FREE TUNER</h1><section><div class="screen"><canvas id="wave" width="600" height="60"></canvas>
 <svg viewBox="0 0 300 150" aria-label="Akort ibresi"><path d="M30 125 A120 120 0 0 1 270 125" fill="none" stroke="#383541" stroke-width="13"/><path d="M139 5.5 A120 120 0 0 1 161 5.5" fill="none" stroke="#62ed91" stroke-width="13"/><g id="ticks"></g><path id="needle" d="M150 125 L150 25" stroke="#f1e9ff" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="125" r="7" fill="#bdb4ce"/><text x="20" y="145" fill="#aaa" font-size="10">LOW</text><text x="255" y="145" fill="#aaa" font-size="10">HIGH</text></svg>
 <div class="note" id="note">B1</div><div class="muted" id="hz"></div><div id="status">Hazır</div></div>
 <div class="row"><select id="lang" aria-label="Dil"><option value="tr">Türkçe</option><option value="en">English</option></select><select id="count" aria-label="Tel sayısı"><option value="6">6 tel</option><option value="7" selected>7 tel</option><option value="8">8 tel</option></select><select id="tuning" aria-label="Akort"><option value="standard">Standard</option><option value="drop">Drop</option></select><select id="mode"><option value="auto">Otomatik</option><option value="manual">Manuel</option></select></div>
 <div class="muted" id="stringLabel">Teller · Kalından inceye</div><div class="strings" id="strings"></div>
 <div class="row"><button id="mic">Mikrofonu aç</button></div>
-<div class="knobs"><div><div class="muted">A4 Hz</div><div class="knob"><div class="pointer" id="aPtr"></div></div><b id="aVal">440</b><div class="adjust"><button id="aMinus">−</button><button id="aPlus">+</button></div></div>
-<div><div class="muted" id="needleLabel">İbre</div><div class="knob"><div class="pointer" id="pPtr"></div></div><b id="pVal">0</b><div class="adjust"><button id="pMinus">−</button><button id="pPlus">+</button></div></div>
-<div><div class="muted" id="refLabel">Referans</div><div class="knob"><div class="pointer" id="rPtr"></div></div><b id="rVal">Ses</b><div class="adjust"><button id="play">▶</button><button id="stop">■</button></div></div></div>
+<div class="knobs">
+<div class="control" id="aControl">
+<label id="aLabel" for="aVal">A4</label>
+<div class="dial" role="slider" id="aDial" aria-labelledby="aLabel" aria-valuemin="420" aria-valuemax="460" aria-valuenow="440" tabindex="0">
+<div class="knob"><div class="pointer" id="aPtr"></div></div></div>
+<div class="value"><input type="number" id="aVal" min="420" max="460" step="1" value="440"><span>Hz</span></div>
+<div class="adjust"><button id="aMinus">−</button><button class="restore" id="aReset">↺</button><button id="aPlus">+</button></div>
+</div>
+<div class="control" id="pControl">
+<label id="pLabel" for="pVal">İbre</label>
+<div class="dial" role="slider" id="pDial" aria-labelledby="pLabel" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0" tabindex="0">
+<div class="knob"><div class="pointer" id="pPtr"></div></div></div>
+<div class="value"><input type="number" id="pVal" min="-50" max="50" step="1" value="0"><span>¢</span></div>
+<div class="adjust"><button id="pMinus">−</button><button class="restore" id="pReset">↺</button><button id="pPlus">+</button></div>
+</div>
+<div class="control" id="rControl">
+<label id="rLabel" for="rVal">Ses düzeyi</label>
+<div class="dial" role="slider" id="rDial" aria-labelledby="rLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+<div class="knob"><div class="pointer" id="rPtr"></div></div></div>
+<div class="value"><input type="number" id="rVal" min="0" max="100" step="1" value="50"><span>%</span></div>
+<div class="adjust"><button id="rMinus">−</button><button class="restore" id="rReset">↺</button><button id="rPlus">+</button></div>
+</div>
+</div>
+<div id="transport"><button id="play">▶ Referans çal</button><button id="stop">■ Durdur</button></div>
+<p class="muted" id="hint"></p>
 </section><footer id="foot">Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.</footer></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -20,17 +70,99 @@ function notes(){let n=+$('count').value;let arr=n===6?[...base]:n===7?['B1',...
 function name(n){return n.replace('Fs','F♯')}
 function freq(i=sel){return a*2**((midi[notes()[i]]-69)/12)}
 function draw(){let arr=notes();sel=Math.min(sel,arr.length-1);$('strings').replaceChildren();arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{resetTracking();sel=i;p=0;stopTone();draw()};$('strings').append(b)});display()}
-function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';$('aVal').textContent=a;$('pVal').textContent=(p>0?'+':'')+Math.round(p);$('aPtr').style.transform='rotate('+((a-440)*3)+'deg)';$('pPtr').style.transform='rotate('+p*2+'deg)';$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(osc)osc.frequency.setTargetAtTime(freq(),ctx.currentTime,.03)}
+function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';syncControls();$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(osc)osc.frequency.setTargetAtTime(freq(),ctx.currentTime,.03)}
 for(let i=-6;i<=6;i++){let t=i*Math.PI/12;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1:150+113*Math.sin(t),y1:125-113*Math.cos(t),x2:150+101*Math.sin(t),y2:125-101*Math.cos(t),stroke:'#bbb','stroke-width':2}))l.setAttribute(k,v);$('ticks').append(l)}
 function audio(){ctx=ctx||new AudioContext();return ctx.resume()}
-function stopTone(){if(osc){osc.stop();osc.disconnect();osc=null}if(gain){gain.disconnect();gain=null}$('rPtr').style.transform='rotate(0deg)'}
-$('play').onclick=async()=>{try{stopTone();await audio();osc=ctx.createOscillator();gain=ctx.createGain();gain.gain.value=.07;osc.type='triangle';osc.frequency.value=freq();osc.connect(gain);gain.connect(ctx.destination);osc.start();$('rPtr').style.transform='rotate(45deg)'}catch(e){$('status').textContent='Audio unavailable'}};
+function stopTone(){if(osc){osc.stop();osc.disconnect();osc=null}if(gain){gain.disconnect();gain=null}$('play').className=''}
+$('play').onclick=async()=>{try{stopTone();await audio();osc=ctx.createOscillator();gain=ctx.createGain();gain.gain.value=volume*.0014;osc.type='triangle';osc.frequency.value=freq();osc.connect(gain);gain.connect(ctx.destination);osc.start();$('play').className='active'}catch(e){$('status').textContent='Audio unavailable'}};
 $('stop').onclick=stopTone;
 function reset(){resetTracking();sel=0;p=0;stopTone();draw()}
 $('count').onchange=$('tuning').onchange=reset;
-$('aMinus').onclick=()=>{a=Math.max(420,a-1);display()};$('aPlus').onclick=()=>{a=Math.min(460,a+1);display()};
-$('pMinus').onclick=()=>{p=Math.max(-50,p-1);display()};$('pPlus').onclick=()=>{p=Math.min(50,p+1);display()};
-function micLabel(){$('mic').textContent=lang==='tr'?(live?'Mikrofonu kapat':'Mikrofonu aç'):(live?'Stop microphone':'Start microphone');$('mic').className=live?'active':''}
+let volume=50;
+const controls=[
+  {id:'a',min:420,max:460,initial:440,get:()=>a,set:v=>{a=v;resetTracking();display()}},
+  {id:'p',min:-50,max:50,initial:0,get:()=>p,set:v=>{p=v;display()}},
+  {id:'r',min:0,max:100,initial:50,get:()=>volume,set:v=>{
+    volume=v;
+    if(gain)gain.gain.setTargetAtTime(volume*.0014,ctx.currentTime,.015);
+    syncControls();
+  }}
+];
+function syncControls(){
+  for(const {id,min,max,get} of controls){
+    const input=$(id+'Val'),dial=$(id+'Dial'),v=get();
+    if(document.activeElement!==input || input.readOnly)input.value=Math.round(v);
+    const angle=270*(v-min)/(max-min);
+    $(id+'Ptr').style.transform='rotate('+(angle-135)+'deg)';
+    dial.style.setProperty('--arc',angle+'deg');
+    dial.setAttribute('aria-valuenow',Math.round(v));
+  }
+}
+function controlLabels(){
+  const en=lang==='en';
+  $('hint').textContent=en?'Drag a dial up or down, or enter a value.':'Düğmeyi yukarı veya aşağı sürükle ya da değeri yaz.';
+  $('pLabel').textContent=live?(en?'Needle · Live':'İbre · Canlı'):(en?'Needle':'İbre');
+  $('rLabel').textContent=en?'Tone volume':'Ses düzeyi';
+  $('play').textContent=en?'▶ Play tone':'▶ Referans çal';
+  $('stop').textContent=en?'■ Stop':'■ Durdur';
+  for(const {id,initial} of controls){
+    const locked=id==='p' && live;
+    const dial=$(id+'Dial');
+    dial.tabIndex=locked?-1:0;
+    dial.setAttribute('aria-disabled',locked);
+    $(id+'Val').readOnly=locked;
+    $(id+'Control').classList.toggle('locked',locked);
+    const label=$(id+'Label').textContent;
+    for(const [suffix,action] of [['Minus',en?'Decrease':'Azalt'],['Plus',en?'Increase':'Artır'],['Reset',(en?'Reset to ':'Sıfırla · ')+initial]]){
+      const b=$(id+suffix);
+      b.disabled=locked;
+      b.title=label+' · '+action;
+      b.setAttribute('aria-label',b.title);
+    }
+  }
+}
+for(const {id,min,max,initial,get,set} of controls){
+  const input=$(id+'Val'),dial=$(id+'Dial');
+  function apply(v){
+    if(input.readOnly || !Number.isFinite(v))return;
+    set(Math.max(min,Math.min(max,Math.round(v))));
+  }
+  input.onfocus=()=>input.select();
+  input.onblur=()=>{
+    if(input.value!=='')apply(input.valueAsNumber);
+    input.value=Math.round(get());
+  };
+  input.onkeydown=e=>{
+    if(e.key==='Escape')input.value=Math.round(get());
+    if(e.key==='Enter'||e.key==='Escape')input.blur();
+  };
+  $(id+'Minus').onclick=()=>apply(get()-1);
+  $(id+'Plus').onclick=()=>apply(get()+1);
+  $(id+'Reset').onclick=()=>apply(initial);
+  dial.onkeydown=e=>{
+    const targets={ArrowUp:get()+1,ArrowRight:get()+1,ArrowDown:get()-1,ArrowLeft:get()-1,
+      PageUp:get()+5,PageDown:get()-5,Home:min,End:max};
+    if(Object.hasOwn(targets,e.key)){e.preventDefault();apply(targets[e.key])}
+  };
+  let drag=null;
+  dial.onpointerdown=e=>{
+    if(input.readOnly||e.button!==0||drag)return;
+    dial.focus();
+    dial.setPointerCapture(e.pointerId);
+    drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,start:get()};
+  };
+  dial.onpointermove=e=>{
+    if(!drag||drag.pointer!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=drag.y-e.clientY;
+    if(!drag.axis && Math.max(Math.abs(dx),Math.abs(dy))>=4)
+      drag.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
+    if(!drag.axis)return;
+    const distance=drag.axis==='x'?dx:dy;
+    apply(drag.start+distance/(id==='a'?6:3));
+  };
+  dial.onlostpointercapture=()=>{drag=null};
+}
+function micLabel(){controlLabels();$('mic').textContent=lang==='tr'?(live?'Mikrofonu kapat':'Mikrofonu aç'):(live?'Stop microphone':'Start microphone');$('mic').className=live?'active':''}
 function stopMic(){resetTracking();live=false;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(source)source.disconnect();stream=null;source=null;analyser=null;micLabel()}
 $('mic').onclick=async()=>{if(live){stopMic();return}try{if(!navigator.mediaDevices)throw Error();await audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});source=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();analyser.fftSize=ctx.sampleRate>64000?8192:4096;source.connect(analyser);live=true;micLabel();listen()}catch(e){stopMic();$('status').textContent=lang==='tr'?'Mikrofon izni gerekli':'Microphone permission required'}};
 function pitch(buf,sr){
@@ -126,8 +258,10 @@ function listen(){
   }
   raf=requestAnimationFrame(listen);
 }
-$('lang').onchange=()=>{lang=$('lang').value;let en=lang==='en';document.documentElement.lang=lang;$('count').options[0].text=en?'6 strings':'6 tel';$('count').options[1].text=en?'7 strings':'7 tel';$('count').options[2].text=en?'8 strings':'8 tel';$('mode').options[0].text=en?'Automatic':'Otomatik';$('mode').options[1].text=en?'Manual':'Manuel';$('stringLabel').textContent=en?'Strings · Low to high':'Teller · Kalından inceye';$('needleLabel').textContent=en?'Needle':'İbre';$('refLabel').textContent=en?'Reference':'Referans';$('rVal').textContent=en?'Tone':'Ses';$('foot').textContent=en?'Free • Ad-free • Audio processed locally in your browser.':'Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.';micLabel();display()};
+$('lang').onchange=()=>{lang=$('lang').value;let en=lang==='en';document.documentElement.lang=lang;$('count').options[0].text=en?'6 strings':'6 tel';$('count').options[1].text=en?'7 strings':'7 tel';$('count').options[2].text=en?'8 strings':'8 tel';$('mode').options[0].text=en?'Automatic':'Otomatik';$('mode').options[1].text=en?'Manual':'Manuel';$('stringLabel').textContent=en?'Strings · Low to high':'Teller · Kalından inceye';$('foot').textContent=en?'Free • Ad-free • Audio processed locally in your browser.':'Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.';micLabel();display()};
+controlLabels();
 draw();
 if(new URLSearchParams(location.search).get("lang")==="en"){$("lang").value="en";$("lang").onchange()}
-</script></html>
+</script><script defer src="version.js"></script></html>
+
 
