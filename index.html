@@ -78,6 +78,27 @@ h1{font-size:clamp(60px,14vw,84px);margin:16px 0 20px}
 article{padding:0 0 0 44px!important;position:relative}article svg{position:absolute;left:0}article+article{border:0}h2{margin-top:0}
 }
 @media(max-width:370px){header{width:94%}nav{gap:8px;font-size:12px}.brand{font-size:16px}}
+#accountButton{display:flex;align-items:center;gap:8px;color:var(--mint);font-weight:600;border:1px solid #94f5bb66;border-radius:10px;background:#94f5bb0d;padding:8px 14px}
+#accountButton:hover{background:#94f5bb20}
+#accountButton svg{width:18px;height:18px}
+#accountDialog{background:linear-gradient(135deg,#33263f,#201f27 60%,#182e28);text-align:center;padding:38px 30px 28px;max-height:90svh;color:#faf8f5}
+#accountDialog button{float:none;font-size:15px}
+#accountDialog form button{position:absolute;top:8px;right:8px;width:40px;height:40px;font-size:24px;color:var(--soft)}
+#accountDialog h2{margin:17px 0 8px;overflow-wrap:anywhere}
+#accountDialog p{font-size:15px}
+#accountDialog .demoTag{display:inline-block;color:var(--mint);font-size:12px;letter-spacing:1.5px;font-weight:700}
+#accountDialog .accountAction{display:flex;justify-content:center;align-items:center;gap:12px;border-radius:12px;padding:14px 8px;width:100%;font-weight:600;margin:22px auto 16px;background:#fff;color:#19181f}
+#accountDialog .accountAction:hover{background:#e6f6eb}
+#accountDialog #logout{background:transparent;border:1px solid #ffffff55;color:#faf8f5}
+#accountDialog #logout:hover{border-color:var(--mint);color:var(--mint)}
+#accountDialog .notice{font-size:13px;color:#c9c6d1}
+.avatar{margin:18px auto 0;width:56px;height:56px;display:grid;place-items:center;background:var(--mint);color:#142d22;border-radius:50%;font-size:20px;font-weight:750}
+@media(max-width:610px){
+ header{height:auto;flex-wrap:wrap;gap:12px;padding:18px 0;position:relative}
+ nav{gap:10px}#accountButton{padding:7px 10px}#help{position:absolute;right:0;bottom:10px}
+ header{padding-bottom:40px}
+}
+@media(max-width:370px){#accountButton svg{display:none}}
 </style>
 </head>
 <body>
@@ -86,6 +107,7 @@ article{padding:0 0 0 44px!important;position:relative}article svg{position:abso
 <nav>
 <button id="help" data-en="How it works">Nasıl çalışır?</button>
 <button id="language" aria-label="Switch to English"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg><span data-en="TR">EN</span></button>
+<button id="accountButton" aria-haspopup="dialog" aria-controls="accountDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><span id="accountLabel">Giriş yap</span></button>
 </nav>
 </header>
 <main>
@@ -137,6 +159,29 @@ article{padding:0 0 0 44px!important;position:relative}article svg{position:abso
 <li data-en="Tighten the string if the needle points left, loosen it if it points right. Aim for the green center.">İbre soldaysa teli biraz sık, sağdaysa gevşet. İbre ortadaki yeşil alana gelene kadar tekrar çal.</li>
 </ol>
 <p data-en="Without a microphone, select a string and press ▶ to match its pitch by ear.">Mikrofon kullanmadan akort etmek için bir tel seçip ▶ düğmesine bas ve duyduğun sesi gitarınla eşleştir.</p>
+</dialog>
+<dialog id="accountDialog" aria-labelledby="accountTitle" aria-describedby="demoNotice">
+<form method="dialog"><button aria-label="Kapat / Close">×</button></form>
+<span class="demoTag" data-en="DEMO ACCOUNT">DEMO HESAP</span>
+<div id="profileIcon" hidden><div class="avatar" aria-hidden="true">DK</div></div>
+<h2 id="accountTitle"></h2>
+<div id="guest">
+<p data-en="Your first sign-in automatically creates a demo account.">İlk girişinde demo hesabın otomatik olarak oluşturulur.</p>
+<button id="googleDemo" class="accountAction">
+<svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:none;width:20px;height:20px">
+<path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+<path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.16v2.84A11 11 0 0 0 12 23z"/>
+<path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.16a11 11 0 0 0 0 9.9z"/>
+<path fill="#EA4335" d="M12 5.36c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.57 10.57 0 0 0 12 1a11 11 0 0 0-9.84 6.05l3.68 2.84C6.71 7.29 9.14 5.36 12 5.36z"/>
+</svg>
+<span data-en="Continue with Google">Google ile devam et</span></button>
+</div>
+<div id="member" hidden>
+<p id="accountMessage" role="status"></p>
+<p>Deniz Kaya · deniz@example.com</p>
+<button id="logout" class="accountAction" data-en="Sign out">Çıkış yap</button>
+</div>
+<p class="notice" id="demoNotice" data-en="This preview uses a sample profile. It won’t connect to Google or create a real account.">Bu önizlemede örnek profil kullanılır. Google’a bağlanılmaz ve gerçek hesap oluşturulmaz.</p>
 </dialog>
 <script>
 const $ = selector => document.querySelector(selector);
@@ -228,6 +273,7 @@ strings.forEach((note,index)=>{
   $('.keys').append(key);
 });
 </script>
+<script defer src="demo-account.js"></script>
 <script defer src="version.js"></script>
 </body>
 </html>
