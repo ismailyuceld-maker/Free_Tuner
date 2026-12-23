@@ -13,7 +13,7 @@ for(const [id,value] of Object.entries({count:'6',mode:'auto',tuning:'standard'}
   document.getElementById(id).value=value;
 }
 const app=vm.runInNewContext(html.split('<script>')[1].split('</script>')[0]+
-  '\n;({pitch,trackPitch,resetTracking,notes,freq,reset})',
+  '\n;({pitch,trackPitch,resetTracking,notes,freq,reset,guitarPluck})',
   {document,location:{search:''},URLSearchParams,Float32Array,Float64Array,Math});
 let seed=41;
 const noise=()=>((seed=seed*16807%2147483647)/2147483647-.5);
@@ -86,3 +86,23 @@ for(const [id,initial,limit,pixels] of [['a',440,460,6],['p',0,50,3],['r',50,100
   assert.equal(controls[id+'Ptr'].style.transform,before);
 }
 console.log('Control tests passed');
+
+// Check rendered plucks, including all extra bass strings and both A4 limits.
+let maxPluckError=0;
+for(const a4 of [420,440,460]){
+  for(const midi of [28,30,33,35,38,40,45,50,55,59,64]){
+    const hz=a4*2**((midi-69)/12);
+    const pcm=app.guitarPluck(hz);
+    assert.equal(pcm[0],0);
+    assert.equal(Math.abs(pcm.at(-1)),0);
+    assert(pcm.every(v=>Number.isFinite(v)&&Math.abs(v)<.9));
+    for(const start of [.05,.3,1,1.8]){
+      const i=Math.round(start*32000);
+      const measured=app.pitch(pcm.subarray(i,i+4096),32000);
+      const error=Math.abs(1200*Math.log2(measured/hz));
+      assert(error<2,JSON.stringify({a4,midi,start,hz,measured,error}));
+      maxPluckError=Math.max(maxPluckError,error);
+    }
+  }
+}
+console.log('Guitar plucks passed, worst error',maxPluckError.toFixed(2),'cents');
