@@ -27,7 +27,7 @@ const tiles=[['Enstrümanlar','🎸','guitar'],['Akort','🎛️','tuner'],['Met
 let idx=0,paused=false,cache={},seq=0;
 function lookup(term,cb){
  const q=String(term||'').trim();if(!q){cb([]);return}
- const key=q.toLocaleLowerCase('tr');if(cache[key]){cb(cache[key]);return}
+ const key='strict:'+q.toLocaleLowerCase('tr');if(cache[key]){cb(cache[key]);return}
  function request(path,params){return new Promise(resolve=>{
   const name='vtcb'+(++seq),s=document.createElement('script');let finished=false;
   const finish=data=>{if(finished)return;finished=true;clearTimeout(timer);delete window[name];s.remove();resolve(data||[])};
@@ -37,13 +37,28 @@ function lookup(term,cb){
  })}
  const norm=x=>String(x||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').trim();
  (async()=>{
-  const countries=['TR','US'];let all=[];
+  const countries=['TR','US'];
   const artistsFound=await Promise.all(countries.map(country=>request('search',{term:q,entity:'musicArtist',country,limit:50})));
   const exact=artistsFound.flat().filter(a=>norm(a.artistName)===norm(q)&&a.artistId);
-  const ids=[...new Set(exact.map(a=>a.artistId))].slice(0,3);
-  const searches=await Promise.all(countries.map(country=>request('search',{term:q,entity:'song',country,limit:100})));
-  all=searches.flat();
-  if(ids.length){const catalogs=await Promise.all(ids.flatMap(id=>countries.map(country=>request('lookup',{id:String(id),entity:'song',country,limit:200}))));all=[...catalogs.flat().filter(t=>t.wrapperType==='track'&&ids.includes(t.artistId)),...all.filter(t=>ids.includes(t.artistId)),...all]}
+  const ids=[...new Set(exact.map(a=>a.artistId))];
+  let all=[];
+  if(ids.length){
+   // Only tracks credited to the exact artist; never unrelated search hits.
+   const artist=exact[0], id=artist.artistId;
+   const catalogs=await Promise.all(countries.map(country=>request('lookup',{id:String(id),entity:'song',country,limit:200})));
+   all=catalogs.flat().filter(t=>t.wrapperType==='track'&&t.artistId===id);
+   if(!all.length){
+    const hits=await Promise.all(countries.map(country=>request('search',{term:artist.artistName,entity:'song',country,limit:200})));
+    all=hits.flat().filter(t=>t.artistId===id);
+   }
+  }else{
+   const hits=(await Promise.all(countries.map(country=>request('search',{term:q,entity:'song',country,limit:100})))).flat();
+   const matches=hits.filter(t=>norm(t.trackName)===norm(q));
+   // Prefer the studio release over live, remix, karaoke or tribute versions.
+   const score=t=>{let v=norm((t.trackName||'')+' '+(t.collectionName||'')+' '+(t.artistName||''));return /karaoke|tribute|cover|remix|live|acoustic|instrumental|re recorded|re-recorded/.test(v)?1:0};
+   matches.sort((a,b)=>score(a)-score(b)||(Date.parse(a.releaseDate)||Infinity)-(Date.parse(b.releaseDate)||Infinity));
+   if(matches.length)all=[matches[0]];
+  }
   const seen=new Set();all=all.filter(t=>{if(!t.trackName||!t.artistName)return false;let k=norm(t.artistName)+'|'+norm(t.trackName);if(seen.has(k))return false;seen.add(k);return true});
   if(all.length)cache[key]=all;cb(all);
  })().catch(()=>cb([]));
