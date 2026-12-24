@@ -38,10 +38,11 @@ body:after{background:radial-gradient(ellipse 26% 35% at 78% 56%,#168d5d 0%,#116
 @keyframes lavaPurple{0%{transform:translate(-3%,0) scale(1) rotate(-8deg)}50%{transform:translate(8%,8%) scale(1.12) rotate(5deg)}100%{transform:translate(17%,-7%) scale(.94) rotate(13deg)}}
 @keyframes lavaGreen{0%{transform:translate(3%,0) scale(1) rotate(7deg)}50%{transform:translate(-8%,-9%) scale(1.13) rotate(-6deg)}100%{transform:translate(-17%,6%) scale(.96) rotate(-14deg)}}
 @media(prefers-reduced-motion:reduce){body:before,body:after{animation:none!important;will-change:auto}}
-</style><main><h1>VOLTUNE</h1><section><div class="screen"><canvas id="wave" width="600" height="60"></canvas>
+</style>
+<link rel="stylesheet" href="ambience.css?v=1"><main><h1>VOLTUNE</h1><section><div class="screen"><canvas id="wave" width="600" height="60"></canvas>
 <svg viewBox="0 0 300 150" aria-label="Akort ibresi"><path d="M30 125 A120 120 0 0 1 270 125" fill="none" stroke="#383541" stroke-width="13"/><path d="M139 5.5 A120 120 0 0 1 161 5.5" fill="none" stroke="#62ed91" stroke-width="13"/><g id="ticks"></g><path id="needle" d="M150 125 L150 25" stroke="#f1e9ff" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="125" r="7" fill="#bdb4ce"/><text x="20" y="145" fill="#aaa" font-size="10">LOW</text><text x="255" y="145" fill="#aaa" font-size="10">HIGH</text></svg>
 <div class="note" id="note">B1</div><div class="muted" id="hz"></div><div id="status">Hazır</div></div>
-<div class="row"><select id="lang" aria-label="Dil"><option value="tr">Türkçe</option><option value="en">English</option></select><select id="instrument" aria-label="Enstrüman"><option value="guitar">Akustik gitar</option><option value="electric">Elektro gitar</option><option value="classical">Klasik gitar</option><option value="bass">Bas gitar</option><option value="ukulele">Ukulele</option><option value="violin">Keman</option><option value="viola">Viyola</option><option value="cello">Çello</option><option value="doublebass">Kontrbas</option><option value="baglama">Bağlama (uzun sap)</option><option value="oud">Ud</option><option value="mandolin">Mandolin</option><option value="banjo">Banjo</option><option value="piano">Piyano</option><option value="qanun">Kanun</option><option value="ney">Ney</option><option value="sax">Saksafon (alto Mib)</option><option value="trumpet">Trompet (Sib)</option><option value="flute">Flüt</option><option value="clarinet">Klarnet (Sib)</option><option value="drums">Bateri</option><option value="darbuka">Darbuka</option><option value="harp">Arp</option><option value="accordion">Akordeon</option></select><select id="count" aria-label="Tel sayısı"><option value="6">6 tel</option><option value="7" selected>7 tel</option><option value="8">8 tel</option></select><select id="tuning" aria-label="Akort"><option value="standard">Standard</option><option value="drop">Drop</option></select><select id="mode"><option value="auto">Otomatik</option><option value="manual">Manuel</option></select></div>
+<div class="row"><select id="lang" aria-label="Dil"><option value="tr">Türkçe</option><option value="en">English</option></select><select id="instrument" aria-label="Enstrüman"><option value="chromatic">Kromatik — tüm enstrümanlar</option><option value="guitar">Akustik gitar</option><option value="electric">Elektro gitar</option><option value="classical">Klasik gitar</option><option value="bass">Bas gitar</option><option value="ukulele">Ukulele</option><option value="violin">Keman</option><option value="viola">Viyola</option><option value="cello">Çello</option><option value="doublebass">Kontrbas</option><option value="baglama">Bağlama (uzun sap)</option><option value="oud">Ud</option><option value="mandolin">Mandolin</option><option value="banjo">Banjo</option><option value="piano">Piyano</option><option value="qanun">Kanun</option><option value="ney">Ney</option><option value="sax">Saksafon (alto Mib)</option><option value="trumpet">Trompet (Sib)</option><option value="flute">Flüt</option><option value="clarinet">Klarnet (Sib)</option><option value="drums">Bateri</option><option value="darbuka">Darbuka</option><option value="harp">Arp</option><option value="accordion">Akordeon</option></select><select id="count" aria-label="Tel sayısı"><option value="6">6 tel</option><option value="7" selected>7 tel</option><option value="8">8 tel</option></select><select id="tuning" aria-label="Akort"><option value="standard">Standard</option><option value="drop">Drop</option></select><select id="mode"><option value="auto">Otomatik</option><option value="manual">Manuel</option></select></div>
 <div class="muted" id="stringLabel">Teller · Dokun ve akustik gitar sesini dinle</div><div class="strings" id="strings"></div>
 <div class="row"><button id="mic">Mikrofonu aç</button></div>
 <div class="knobs">
@@ -85,13 +86,20 @@ const presets={
 };
 function noteMidi(n){let m=/^([A-G])([sfb#]?)(-?\d+)$/.exec(n);if(!m)return 69;return 12*(+m[3]+1)+({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]])+(m[2]==='s'||m[2]==='#'?1:m[2]==='b'?-1:0)}
 function notes(){const inst=$('instrument').value;
+if(inst==='chromatic')return Array.from({length:84},(_,i)=>['C','Cs','D','Ds','E','F','Fs','G','Gs','A','As','B'][i%12]+(1+Math.floor(i/12)));
 if(presets[inst])return presets[inst];
 if(inst==='bass')return $('tuning').value==='drop'?['D1','A1','D2','G2']:['E1','A1','D2','G2'];
 if(inst==='ukulele')return $('tuning').value==='drop'?['F3','C4','E4','A4']:['G4','C4','E4','A4'];
 let n=+$('count').value;let arr=n===6?[...base]:n===7?['B1',...base]:['Fs1','B1',...base];if($('tuning').value==='drop')arr[0]=n===6?'D2':n===7?'A1':'E1';return arr}
-function name(n){return n.replace('Fs','F♯')}
+function name(n){return n.replace('s','♯')}
 function freq(i=sel){return a*2**((noteMidi(notes()[i])-69)/12)}
-function draw(){let arr=notes();sel=Math.min(sel,arr.length-1);$('strings').replaceChildren();arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{resetTracking();sel=i;p=0;stopTone();draw();playTone(false)};$('strings').append(b)});display()}
+function draw(){let arr=notes();sel=Math.min(sel,arr.length-1);$('strings').replaceChildren();
+if($('instrument').value==='chromatic'){
+ const pick=document.createElement('select');pick.setAttribute('aria-label',lang==='tr'?'Hedef nota':'Target note');
+ arr.forEach((n,i)=>{let o=document.createElement('option');o.value=i;o.textContent=name(n);pick.append(o)});
+ pick.value=sel;pick.onchange=()=>{resetTracking();sel=+pick.value;p=0;stopTone();draw();playTone(false)};$('strings').append(pick);display();return;
+}
+arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{resetTracking();sel=i;p=0;stopTone();draw();playTone(false)};$('strings').append(b)});display()}
 function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';syncControls();$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(tone)tone.playbackRate.setTargetAtTime(freq()/baseHz,ctx.currentTime,.012)}
 for(let i=-6;i<=6;i++){let t=i*Math.PI/12;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1:150+113*Math.sin(t),y1:125-113*Math.cos(t),x2:150+101*Math.sin(t),y2:125-101*Math.cos(t),stroke:'#bbb','stroke-width':2}))l.setAttribute(k,v);$('ticks').append(l)}
 function audio(){ctx=ctx||new AudioContext();return ctx.resume()}
@@ -221,10 +229,12 @@ function reset(){resetTracking();sel=0;p=0;stopTone();draw()}
 $('count').onchange=$('tuning').onchange=reset;
 function instrumentChanged(){
 const guitar=$('instrument').value==='guitar';
+if($('instrument').value==='chromatic'){sel=45;$('mode').value='auto';}
 $('count').hidden=!guitar;
 $('count').style.display=guitar?'':'none';
 $('tuning').options[1].textContent='Drop'; $('tuning').hidden=!['guitar','bass','ukulele'].includes($('instrument').value);
 reset();
+$('stringLabel').textContent=$('instrument').value==='chromatic'?(lang==='tr'?'Kromatik · Tüm notalar otomatik algılanır':'Chromatic · All notes detected automatically'):(lang==='tr'?'Hedef nota · Referans sesini dinle':'Target note · Listen to reference');
 }
 $('instrument').onchange=instrumentChanged;
 let volume=50;
@@ -334,7 +344,7 @@ function pitch(buf,sr){
   if(energy<n*.008**2)return 0;
 
   // Keep higher harmonics in the search so they cannot alias to a lower string.
-  const min=Math.floor(rate/1000), max=Math.min(Math.ceil(rate/35),Math.floor(n/2));
+  const min=Math.floor(rate/1500), max=Math.min(Math.ceil(rate/25),Math.floor(n/2));
   const scores=new Float64Array(max+2);
   for(let lag=min-1;lag<=max+1;lag++){
     let xy=0,xx=0,yy=0;
@@ -372,7 +382,7 @@ function trackPitch(f){
     const distances=notes().map((_,i)=>Math.abs(1200*Math.log2(f/freq(i))));
     const nearest=Math.min(...distances);
     // Do not label an isolated overtone such as E3 as a distant open string.
-    if(nearest>170){resetTracking();return false}
+    if(nearest>($('instrument').value==='chromatic'?65:170)){resetTracking();return false}
     const target=distances.indexOf(nearest);
     if(candidate!==target){candidate=target;consecutive=0;last=null}
     if(++consecutive<3)return false;
@@ -408,6 +418,7 @@ function listen(){
   raf=requestAnimationFrame(listen);
 }
 $('lang').onchange=()=>{lang=$('lang').value;let en=lang==='en';document.documentElement.lang=lang;$('instrument').options[0].text=en?'Acoustic guitar':'Akustik gitar';$('instrument').options[1].text=en?'Bass guitar':'Bas gitar';$('instrument').options[2].text='Ukulele';$('count').options[0].text=en?'6 strings':'6 tel';$('count').options[1].text=en?'7 strings':'7 tel';$('count').options[2].text=en?'8 strings':'8 tel';$('mode').options[0].text=en?'Automatic':'Otomatik';$('mode').options[1].text=en?'Manual':'Manuel';$('stringLabel').textContent=en?'Strings · Tap to hear acoustic guitar':'Teller · Dokun ve sesi dinle';$('foot').textContent=en?'Free • Ad-free • Audio processed locally in your browser.':'Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.';micLabel();display()};
+$('instrument').addEventListener('change',()=>{if($('instrument').value==='chromatic')$('mode').value='auto'});
 const requested=new URLSearchParams(location.search).get('instrument');
 if(requested){let v=requested==='acoustic'?'guitar':requested;if([...$('instrument').options].some(o=>o.value===v)){$('instrument').value=v;instrumentChanged();}}
 instrumentChanged();controlLabels();
