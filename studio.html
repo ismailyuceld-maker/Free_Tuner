@@ -172,13 +172,52 @@ async function openArtistId(id,name){
  let title=document.createElement('h2');title.textContent=artistMessage('Tüm üyeler ve eski üyeler','All current and former members');w.append(title);
  let status=document.createElement('p');status.textContent=artistMessage('Üyeler yükleniyor…','Loading members…');w.append(status);
  let grid=document.createElement('div');grid.className='tiles';w.append(grid);
- let members=new Set((e.claims?.P527||[]).map(c=>c.mainsnak?.datavalue?.value?.id).filter(Boolean));
+ let members=new Set();
  let incomplete=false;
+ const addMember=v=>{if(/^Q[0-9]+$/.test(v||''))members.add(v)};
+ for(const c of e.claims?.P527||[])addMember(c.mainsnak?.datavalue?.value?.id);
+ // Combine both directions, including historical membership and part-of links.
+ const query='SELECT DISTINCT ?member WHERE { { ?member wdt:P463 wd:'+id+' } UNION { ?member wdt:P361 wd:'+id+' } UNION { wd:'+id+' wdt:P527 ?member } ?member wdt:P31 wd:Q5 . }';
  try{
- let query='SELECT DISTINCT ?member WHERE { { ?member wdt:P463 wd:'+id+' . } UNION { wd:'+id+' wdt:P527 ?member . } ?member wdt:P31 wd:Q5 . }';
- let rr=await fetch('https://query.wikidata.org/sparql?'+new URLSearchParams({query,format:'json'}));if(!rr.ok)throw Error('members');
- let j=await rr.json();for(let x of j.results?.bindings||[])members.add(x.member.value.split('/').pop());
+ let rr=await fetch('https://query.wikidata.org/sparql?'+new URLSearchParams({query,format:'json'}),{headers:{Accept:'application/sparql-results+json'}});if(!rr.ok)throw Error('members');
+ let j=await rr.json();for(let x of j.results?.bindings||[])addMember(x.member.value.split('/').pop());
  }catch{incomplete=true}
+ // Wikipedia often lists former members only in the article, not in Wikidata.
+ // Read linked people from membership sections and the band infobox as a fallback.
+ await Promise.all(['tr','en'].map(async language=>{
+ try{
+ let sl=e.sitelinks?.[language+'wiki'];if(!sl)return;
+ let base='https://'+language+'.wikipedia.org/w/api.php?';
+ let get=async params=>{let r=await fetch(base+new URLSearchParams({origin:'*',action:'query',format:'json',...params}));if(!r.ok)throw Error();return r.json()};
+ let j=await get({prop:'extracts',explaintext:'1',titles:sl.title});
+ // Use rendered article HTML to preserve links to individual members.
+ let pr=await fetch(base+new URLSearchParams({origin:'*',action:'parse',format:'json',page:sl.title,prop:'text',disableeditsection:'1'}));
+ if(!pr.ok)throw Error();let html=(await pr.json()).parse?.text?.['*'];if(!html)return;
+ let doc=new DOMParser().parseFromString(html,'text/html');
+ let links=new Set();
+ const collect=node=>{for(let link of node.querySelectorAll('a[href]')){let href=link.getAttribute('href')||'';if(!href.startsWith('/wiki/')&&!href.startsWith('./'))continue;let t=decodeURIComponent(href.replace(/^\/wiki\/|^\.\//,'').split('#')[0]);if(t&&!t.includes(':'))links.add(t.replace(/_/g,' '));}};
+ for(let row of doc.querySelectorAll('table.infobox tr')){
+ let label=row.querySelector('th')?.textContent||'';
+ if(/members|past members|former members|üyeler|üyeleri|üye kadrosu|kadro/i.test(label))collect(row);
+ }
+ for(let heading of doc.querySelectorAll('h2,h3,h4,h5')){
+ let label=heading.textContent.replace(/\[.*?\]/g,'').trim();
+ if(!/^(?:(?:current|former|past|previous|original|touring|session|additional|live|other|band)\s+)*(?:members|members and personnel|personnel|line[ -]?up|timeline)(?:\s.*)?$|^(?:güncel |eski |kurucu |grup |geçmiş |şimdiki )?(?:üyeler|üyeleri|üye kadrosu|kadro|grup üyeleri|grup üyelikleri|üyeler ve kadro)$/i.test(label))continue;
+ let level=Number(heading.tagName[1]),node=heading.parentElement?.classList.contains('mw-heading')?heading.parentElement:heading;
+ for(let next=node.nextElementSibling;next;next=next.nextElementSibling){
+ let nh=next.matches('h2,h3,h4,h5')?next:next.querySelector('h2,h3,h4,h5');
+ if(nh&&Number(nh.tagName[1])<=level)break;
+ collect(next);
+ }
+ }
+ let titles=[...links];
+ for(let i=0;i<titles.length;i+=40){
+ let part=titles.slice(i,i+40);
+ let data=await get({prop:'pageprops',ppprop:'wikibase_item',redirects:'1',titles:part.join('|')});
+ for(let page of Object.values(data.query?.pages||{}))addMember(page.pageprops?.wikibase_item);
+ }
+ }catch{incomplete=true}
+ }));
  if(!w.contains(body))return;
  let ids=[...members],count=0;
  for(let i=0;i<ids.length;i+=25){
