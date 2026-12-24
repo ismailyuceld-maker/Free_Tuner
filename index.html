@@ -246,6 +246,65 @@ function wave(index){
   $('#wave').setAttribute('d',points.join(' '));
 }
 wave(0);
+function guitarPluck(hz,rate=32000){
+  const pcm=new Float32Array(Math.round(rate*3.6));
+  const tau=2*Math.PI;
+  // Damped sinusoid with a short attack. Rotate the phase without a per-sample sine.
+  function mode(f,amplitude,seconds,phase,attack){
+    const step=tau*f/rate, decay=Math.exp(-1/(seconds*rate));
+    const c=Math.cos(step)*decay,s=Math.sin(step)*decay;
+    let x=amplitude*Math.cos(phase),y=amplitude*Math.sin(phase);
+    const rise=Math.exp(-1/(attack*rate));
+    let transient=1;
+    const end=Math.min(pcm.length,Math.ceil(seconds*rate*8));
+    for(let i=0;i<end;i++){
+      pcm[i]+=y*(1-transient);
+      transient*=rise;
+      const next=x*c-y*s;
+      y=x*s+y*c;
+      x=next;
+    }
+  }
+
+  // The pluck position shapes the spectrum. A little string stiffness stretches
+  // the upper partials while leaving the fundamental at the requested frequency.
+  const position=.176+.015*Math.log2(hz/110);
+  const stiffness=.000008;
+  const resonance=(f,center,width)=>1/(1+((f-center)/width)**2);
+  for(let k=1;k<=64;k++){
+    const f=hz*k*Math.sqrt(1+stiffness*(k*k-1));
+    if(f>8500)break;
+    const body=.76+.45*resonance(f,105,32)+.6*resonance(f,205,54)
+      +.36*resonance(f,385,80)+.25*resonance(f,760,170);
+    const amp=body*Math.sin(Math.PI*k*position)/k**1.25;
+    const sustain=1/(.68+.0011*f+.063*k);
+    const phase=.55*Math.sin(k*2.3)+.12*k;
+    mode(f,amp,sustain,phase,.0018);
+    // The two vibration directions of the string decay at different rates.
+    mode(f*1.0007,amp*.22,sustain*1.35,phase+.65,.006);
+    mode(f,amp*.58,.065,phase+.1,.0007);
+  }
+  for(const [f,level,time] of [[103,.12,.045],[202,.14,.036],[376,.09,.028],[710,.05,.019]]){
+    mode(f,level,time,0,.0009);
+  }
+  // Short, band-limited pick noise. Keep the loop boundary silent.
+  let seed=29,low=0,high=0,peak=0;
+  for(let i=0;i<pcm.length;i++){
+    if(i<rate*.06){
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+      low+=.69*(seed/2147483648-1-low);
+      high+=.12*(low-high);
+      pcm[i]+=.29*(low-high)*Math.exp(-i/(rate*.009))*Math.min(1,i/(rate*.0008));
+    }
+    pcm[i]*=Math.min(1,(pcm.length-1-i)/(rate*.23));
+    peak=Math.max(peak,Math.abs(pcm[i]));
+  }
+  const scale=.88/peak;
+  for(let i=0;i<pcm.length;i++)pcm[i]*=scale;
+  return pcm;
+}
+
+
 let context, tone;
 function silence(){
   if(!tone) return;
@@ -276,16 +335,16 @@ strings.forEach((note,index)=>{
       context ??= new AudioContext();
       await context.resume();
       silence();
-      const source=context.createOscillator(), volume=context.createGain();
-      source.type='triangle';
-      source.frequency.value=frequency;
+      const source=context.createBufferSource(), volume=context.createGain();
+      const rate=32000, samples=guitarPluck(frequency,rate);
+      const buffer=context.createBuffer(1,samples.length,rate);
+      buffer.copyToChannel(samples,0);
+      source.buffer=buffer;
       const now=context.currentTime;
-      volume.gain.setValueAtTime(0,now);
-      volume.gain.linearRampToValueAtTime(.13,now+.018);
-      volume.gain.exponentialRampToValueAtTime(.0001,now+2.6);
+      volume.gain.value=.22;
       source.connect(volume).connect(context.destination);
       source.start();
-      source.stop(now+2.7);
+      
       tone={source,volume};
       source.onended=()=>{if(tone?.source===source) tone=null};
     }catch{
