@@ -340,10 +340,12 @@ strings.forEach((note,index)=>{
       await context.resume();
       silence();
       const source=context.createBufferSource(), volume=context.createGain();
-      const rate=44100, samples=guitarPluck(frequency,rate);
-      const buffer=context.createBuffer(1,samples.length,rate);
-      buffer.copyToChannel(samples,0);
-      source.buffer=buffer;
+      let sample;
+      try { sample=await window.VoltuneSamples.get(context,frequency); } catch {}
+      if(sample){source.buffer=sample.buffer;source.playbackRate.value=sample.rate;}
+      else {const rate=44100,samples=guitarPluck(frequency,rate);
+        const buffer=context.createBuffer(1,samples.length,rate);
+        buffer.copyToChannel(samples,0);source.buffer=buffer;}
       const now=context.currentTime;
       volume.gain.value=.22;
       source.connect(volume).connect(context.destination);
@@ -360,6 +362,8 @@ strings.forEach((note,index)=>{
 </script>
 <script defer src="demo-account.js?v=google1"></script>
 <script defer src="version.js?v=0.4.2"></script>
+<script src="acoustic-samples.js?v=1"></script>
+<footer style="padding:12px;font-size:12px;text-align:center"><a href="https://github.com/nbrosowsky/tonejs-instruments">Guitar samples: University of Iowa / tonejs-instruments</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></footer>
 </body>
 </html>
 
