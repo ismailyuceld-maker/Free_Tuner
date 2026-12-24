@@ -154,7 +154,18 @@ async function openArtistId(id,name){
  let p=null;try{p=await wikiBio(e)}catch{}
  if(!w.contains(body))return;body.replaceChildren();
  if(p?.image){let im=document.createElement('img');im.className='bioPhoto';im.src=p.image;im.alt=h.textContent;body.append(im)}
- let para=document.createElement('p');para.textContent=p?.text||e.descriptions?.[lang]?.value||e.descriptions?.en?.value||artistMessage('Bu sanatçı için biyografi henüz bulunamadı.','No biography is available for this artist yet.');body.append(para);
+ // Keep each biography and each source section separate.
+ let sections=(p?.text||'').split(/^={2,}\s*(.*?)\s*={2,}\s*$/m);
+ let intro=sections.shift()||e.descriptions?.[lang]?.value||e.descriptions?.en?.value||artistMessage('Bu sanatçı için biyografi henüz bulunamadı.','No biography is available for this artist yet.');
+ function bioSection(label,content){
+ let box=document.createElement('section');box.className='panel';box.style.margin='12px 0';
+ let heading=document.createElement('h3');heading.textContent=label;box.append(heading);
+ for(let part of content.split(/\n\s*\n/)){if(!part.trim())continue;let para=document.createElement('p');para.textContent=part.trim();para.style.whiteSpace='pre-line';box.append(para)}
+ body.append(box);
+ }
+ bioSection(artistMessage('Biyografi','Biography'),intro);
+ for(let i=0;i<sections.length;i+=2){let heading=sections[i],content=sections[i+1]||'';if(heading&&content.trim())bioSection(heading,content)}
+ 
  if(p?.url){let a=document.createElement('a');a.href=p.url;a.target='_blank';a.rel='noopener';a.textContent=artistMessage('Kaynak: Wikipedia','Source: Wikipedia')+(p.language!==lang?' ('+p.language+')':'');body.append(a)}
 
  if(artistIsGroup(e)){
