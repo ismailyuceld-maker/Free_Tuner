@@ -29,6 +29,15 @@ body{padding-bottom:36px}
  .value input{font-size:17px}.value span{font-size:11px}
  .strings{gap:4px}.strings button{min-width:36px;padding:8px 5px}
 }
+
+/* Voltune: slow, fluid lava-lamp ambience */
+body{isolation:isolate;position:relative;background:#141319!important}
+body:before,body:after{content:"";position:fixed;pointer-events:none;z-index:-1;inset:-22%;background-size:100% 100%;filter:blur(38px);will-change:transform;opacity:.85}
+body:before{background:radial-gradient(ellipse 27% 32% at 24% 32%,#843cbb 0%,#5c288b 35%,transparent 75%),radial-gradient(ellipse 22% 27% at 66% 78%,#7539a5 0%,transparent 75%);animation:lavaPurple 19s ease-in-out infinite alternate}
+body:after{background:radial-gradient(ellipse 26% 35% at 78% 56%,#168d5d 0%,#116749 34%,transparent 75%),radial-gradient(ellipse 19% 24% at 33% 83%,#219b69 0%,transparent 75%);animation:lavaGreen 23s ease-in-out infinite alternate}
+@keyframes lavaPurple{0%{transform:translate(-3%,0) scale(1) rotate(-8deg)}50%{transform:translate(8%,8%) scale(1.12) rotate(5deg)}100%{transform:translate(17%,-7%) scale(.94) rotate(13deg)}}
+@keyframes lavaGreen{0%{transform:translate(3%,0) scale(1) rotate(7deg)}50%{transform:translate(-8%,-9%) scale(1.13) rotate(-6deg)}100%{transform:translate(-17%,6%) scale(.96) rotate(-14deg)}}
+@media(prefers-reduced-motion:reduce){body:before,body:after{animation:none!important;will-change:auto}}
 </style><main><h1>VOLTUNE</h1><section><div class="screen"><canvas id="wave" width="600" height="60"></canvas>
 <svg viewBox="0 0 300 150" aria-label="Akort ibresi"><path d="M30 125 A120 120 0 0 1 270 125" fill="none" stroke="#383541" stroke-width="13"/><path d="M139 5.5 A120 120 0 0 1 161 5.5" fill="none" stroke="#62ed91" stroke-width="13"/><g id="ticks"></g><path id="needle" d="M150 125 L150 25" stroke="#f1e9ff" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="125" r="7" fill="#bdb4ce"/><text x="20" y="145" fill="#aaa" font-size="10">LOW</text><text x="255" y="145" fill="#aaa" font-size="10">HIGH</text></svg>
 <div class="note" id="note">B1</div><div class="muted" id="hz"></div><div id="status">Hazır</div></div>
