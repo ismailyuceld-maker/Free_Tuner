@@ -26,7 +26,7 @@ const tiles=[['Enstrümanlar','🎸','guitar'],['Akort','🎛️','tuner'],['Met
 let idx=0,paused=false,cache={},seq=0;
 function lookup(term,cb){if(cache[term]){cb(cache[term]);return}let name='vtcb'+(++seq),s=document.createElement('script');window[name]=data=>{cache[term]=data.results||[];cb(cache[term]);delete window[name];s.remove()};s.onerror=()=>{delete window[name];s.remove();cb([])};s.src='https://itunes.apple.com/search?entity=song&limit=25&term='+encodeURIComponent(term)+'&callback='+name;document.head.append(s)}
 function art(t){return (t.artworkUrl100||'').replace('100x100bb','600x600bb')}
-function slide(){let a=artists[idx];$('artistName').textContent=a;$('heroImg').removeAttribute('src');$('heroImg').style.display='none';$('dots').replaceChildren();artists.forEach((_,i)=>{let b=document.createElement('button');b.className=i===idx?'active':'';b.ariaLabel=artists[i];b.onclick=()=>{idx=i;slide();reset()};$('dots').append(b)});photo(a).then(url=>{if(artists[idx]===a&&url){$('heroImg').src=url;$('heroImg').style.display='block'}})}
+function slide(){let a=artists[idx];$('artistName').textContent=a;$('heroImg').removeAttribute('src');$('heroImg').style.display='none';$('dots').replaceChildren();artists.forEach((_,i)=>{let b=document.createElement('button');b.className=i===idx?'active':'';b.ariaLabel=artists[i];b.onclick=()=>{idx=i;slide();reset()};$('dots').append(b)});photo(a).then(url=>{if(artists[idx]===a&&url){$('heroImg').onerror=()=>{$('heroImg').style.display='none'};$('heroImg').src=url;$('heroImg').style.display='block'}})}
 let timer;function reset(){clearInterval(timer);timer=setInterval(()=>{if(!$('dashboard').hidden&&!paused){idx=(idx+1)%artists.length;slide()}},7000)}
 $('prev').onclick=()=>{idx=(idx+artists.length-1)%artists.length;slide();reset()};$('next').onclick=()=>{idx=(idx+1)%artists.length;slide();reset()};$('hero').onmouseenter=()=>paused=true;$('hero').onmouseleave=()=>paused=false;$('artistOpen').onclick=()=>music(artists[idx]);
 let startX=0;$('hero').ontouchstart=e=>startX=e.touches[0].clientX;$('hero').ontouchend=e=>{let d=e.changedTouches[0].clientX-startX;if(Math.abs(d)>45)(d<0?$('next'):$('prev')).click()};
@@ -58,7 +58,7 @@ async function photo(name){
  })();return photoCache[name];
 }
 function putPhoto(el,name){photo(name).then(url=>{if(url){el.onload=()=>{el.hidden=false};el.onerror=()=>{el.hidden=true};el.src=url;el.hidden=false}})}
-function photoTile(name,source,action){let b=document.createElement('button');b.className='tile';let im=document.createElement('img');im.alt='';im.hidden=true;putPhoto(im,source);if(name==='Müzisyen profili')im.classList.add('profileBlur');let t=document.createElement('span');t.textContent=name;b.append(im,t);b.onclick=action;return b}
+function photoTile(name,source,action){let b=document.createElement('button');b.className='tile';let im=document.createElement('img');im.alt='';im.hidden=true;putPhoto(im,source);if(name==='Müzisyen profili')im.classList.add('profileBlur');let t=document.createElement('span');t.textContent=name;b.append(im,t);b.setAttribute('aria-label',name);b.onclick=action;return b}
 const oldDashboard=dashboard;
 dashboard=function(){
  oldDashboard();if($('dashboard').hidden)return;
@@ -73,7 +73,7 @@ dashboard=function(){
 };
 function artistList(){show('workspace');let w=$('workspace');w.replaceChildren();let h=document.createElement('h1');h.textContent='Sanatçılar';w.append(h);let grid=document.createElement('div');grid.className='tiles';artists.forEach(a=>grid.append(photoTile(a,a,()=>artistPage(a))));w.append(grid)}
 async function artistPage(a){show('workspace');let w=$('workspace');w.replaceChildren();let h=document.createElement('h1');h.textContent=a;w.append(h);let im=document.createElement('img');im.className='bioPhoto';im.alt=a;im.hidden=true;putPhoto(im,a);w.append(im);let p=document.createElement('p');p.textContent='Biyografi yükleniyor…';w.append(p);
- try{let r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(a.replaceAll(' ','_')));if(!r.ok)throw Error();let j=await r.json();p.textContent=j.extract||'Biyografi bulunamadı.';if(j.content_urls?.desktop?.page){let link=document.createElement('a');link.href=j.content_urls.desktop.page;link.textContent='Kaynak: Wikipedia';link.target='_blank';link.rel='noopener';w.append(link)}}catch{p.textContent='Biyografi yüklenemedi. İnternet bağlantını kontrol et.'}
+ try{let r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent((artistTitles[a]||a).replaceAll(' ','_')));if(!r.ok)throw Error();let j=await r.json();p.textContent=j.extract||'Biyografi bulunamadı.';if(j.content_urls?.desktop?.page){let link=document.createElement('a');link.href=j.content_urls.desktop.page;link.textContent='Kaynak: Wikipedia';link.target='_blank';link.rel='noopener';w.append(link)}}catch{p.textContent='Biyografi yüklenemedi. İnternet bağlantını kontrol et.'}
 }
 const oldWorkspace=workspace;
 workspace=function(name){
