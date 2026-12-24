@@ -25,7 +25,29 @@ function show(id){['onboard','dashboard','workspace'].forEach(x=>$(x).hidden=x!=
 $('home').onclick=dashboard;$('settings').onclick=()=>workspace('Ayarlar');
 const tiles=[['Enstrümanlar','🎸','guitar'],['Akort','🎛️','tuner'],['Metronom','⏱️','metronome'],['Şarkılar ve tablar','🎼','music'],['Sanatçılar','🎤','music'],['Profilim','👤','profile'],['Ayarlar','⚙️','settings']];
 let idx=0,paused=false,cache={},seq=0;
-function lookup(term,cb){if(cache[term]){cb(cache[term]);return}let name='vtcb'+(++seq),s=document.createElement('script');window[name]=data=>{cache[term]=data.results||[];cb(cache[term]);delete window[name];s.remove()};s.onerror=()=>{delete window[name];s.remove();cb([])};s.src='https://itunes.apple.com/search?entity=song&limit=25&term='+encodeURIComponent(term)+'&callback='+name;document.head.append(s)}
+function lookup(term,cb){
+ const q=String(term||'').trim();if(!q){cb([]);return}
+ const key=q.toLocaleLowerCase('tr');if(cache[key]){cb(cache[key]);return}
+ function request(path,params){return new Promise(resolve=>{
+  const name='vtcb'+(++seq),s=document.createElement('script');let finished=false;
+  const finish=data=>{if(finished)return;finished=true;clearTimeout(timer);delete window[name];s.remove();resolve(data||[])};
+  window[name]=data=>finish(data.results);s.onerror=()=>finish([]);
+  const timer=setTimeout(()=>finish([]),12000);
+  s.src='https://itunes.apple.com/'+path+'?'+new URLSearchParams({...params,callback:name});document.head.append(s);
+ })}
+ const norm=x=>String(x||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').trim();
+ (async()=>{
+  const countries=['TR','US'];let all=[];
+  const artistsFound=await Promise.all(countries.map(country=>request('search',{term:q,entity:'musicArtist',country,limit:50})));
+  const exact=artistsFound.flat().filter(a=>norm(a.artistName)===norm(q)&&a.artistId);
+  const ids=[...new Set(exact.map(a=>a.artistId))].slice(0,3);
+  const searches=await Promise.all(countries.map(country=>request('search',{term:q,entity:'song',country,limit:100})));
+  all=searches.flat();
+  if(ids.length){const catalogs=await Promise.all(ids.flatMap(id=>countries.map(country=>request('lookup',{id:String(id),entity:'song',country,limit:200}))));all=[...catalogs.flat().filter(t=>t.wrapperType==='track'&&ids.includes(t.artistId)),...all.filter(t=>ids.includes(t.artistId)),...all]}
+  const seen=new Set();all=all.filter(t=>{if(!t.trackName||!t.artistName)return false;let k=norm(t.artistName)+'|'+norm(t.trackName);if(seen.has(k))return false;seen.add(k);return true});
+  if(all.length)cache[key]=all;cb(all);
+ })().catch(()=>cb([]));
+}
 function art(t){return (t.artworkUrl100||'').replace('100x100bb','600x600bb')}
 function slide(){let a=artists[idx];$('artistName').textContent=a;$('heroImg').removeAttribute('src');$('heroImg').style.display='none';$('dots').replaceChildren();artists.forEach((_,i)=>{let b=document.createElement('button');b.className=i===idx?'active':'';b.ariaLabel=artists[i];b.onclick=()=>{idx=i;slide();reset()};$('dots').append(b)});photo(a).then(url=>{if(artists[idx]===a&&url){$('heroImg').onerror=()=>{$('heroImg').style.display='none'};$('heroImg').src=url;$('heroImg').style.display='block'}})}
 let timer;function reset(){clearInterval(timer);timer=setInterval(()=>{if(!$('dashboard').hidden&&!paused){idx=(idx+1)%artists.length;slide()}},7000)}
