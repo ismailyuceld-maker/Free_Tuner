@@ -219,19 +219,40 @@ async function openArtistId(id,name){
  }catch{incomplete=true}
  }));
  if(!w.contains(body))return;
+ // Verified supplemental roster for Duman; Yakup Trana was in Mad Madame, not Duman.
+ const knownRosters={
+ 'Duman':{current:['Kaan Tangöze','Batuhan Mutlugil','Ari Barokas','Doğaç Titiz'],former:['Alen Konakoğlu','Cengiz Baysal','Mehmet Demirdelen']}
+ };
+ let roster=knownRosters[name]||knownRosters[artistLabel(e)];
+ let namedMembers=[];
+ if(roster){
+ for(const [status,names] of Object.entries(roster))for(const memberName of names){
+ let mid=await resolveArtist(memberName);if(!w.contains(body))return;
+ if(mid){addMember(mid);namedMembers.push({id:mid,name:memberName,status})}
+ else namedMembers.push({name:memberName,status});
+ }
+ }
+ // A missing biography must never hide a known member.
  let ids=[...members],count=0;
  for(let i=0;i<ids.length;i+=25){
  try{let batch=ids.slice(i,i+25);let j=await wdGet({action:'wbgetentities',ids:batch.join('|'),props:'labels|descriptions|claims|sitelinks',languages:'tr|en'});
  if(!w.contains(body))return;
  for(let m of batch){let me=j.entities?.[m];if(!me||!(me.claims?.P31||[]).some(c=>c.mainsnak?.datavalue?.value?.id==='Q5'))continue;
  artistEntityCache.set(m,me);
- let card=artistCard(m,artistLabel(me),me.descriptions?.[lang]?.value||'',openArtistId);
+ let card=artistCard(m,artistLabel(me),me.descriptions?.[lang]?.value||'',openArtistId);card.dataset.memberId=m;
  let roles=(me.claims?.P463||[]).filter(c=>c.mainsnak?.datavalue?.value?.id===id);
  let years=[];for(let claim of roles){let q=claim.qualifiers||{};let y=k=>q[k]?.[0]?.datavalue?.value?.time?.slice(1,5);let s=y('P580'),t=y('P582');if(s||t)years.push((s||'?')+'–'+(t||artistMessage('günümüz','present')))}
  if(years.length){let small=document.createElement('small');small.textContent=years.join(', ');card.append(small)}
  grid.append(card);count++;
  }
  }catch{incomplete=true}
+ }
+ if(roster){
+ let rendered=new Set(ids.filter(Boolean));
+ for(let item of namedMembers){
+ if(item.id&&rendered.has(item.id)&&grid.querySelector('[data-member-id="'+item.id+'"]'))continue;
+ let card=photoTile(item.name,item.name,()=>artistPage(item.name));grid.append(card);count++;
+ }
  }
  status.textContent=incomplete?artistMessage('Bazı üyeler yüklenemedi; tekrar deneyebilirsin.','Some members could not be loaded; try again.'):count?'':artistMessage('Kaynakta üye kaydı bulunamadı.','No member records found in the source.');
  }
