@@ -29,7 +29,7 @@
   busy=false; render();
   id('demoNotice').textContent=tr('Giriş tamamlanamadı. Tekrar dene.','Sign-in could not be completed. Try again.');
  }
- id('accountButton').onclick=()=>{render();dialog.showModal();};
+ id('accountButton').onclick=()=>{render();dialog.showModal();load().catch(error);};
  id('googleDemo').onclick=async()=>{
   if(busy)return; busy=true;render();
   try {
