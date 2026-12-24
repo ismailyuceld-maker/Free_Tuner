@@ -26,7 +26,7 @@ const tiles=[['Enstrümanlar','🎸','guitar'],['Akort','🎛️','tuner'],['Met
 let idx=0,paused=false,cache={},seq=0;
 function lookup(term,cb){if(cache[term]){cb(cache[term]);return}let name='vtcb'+(++seq),s=document.createElement('script');window[name]=data=>{cache[term]=data.results||[];cb(cache[term]);delete window[name];s.remove()};s.onerror=()=>{delete window[name];s.remove();cb([])};s.src='https://itunes.apple.com/search?entity=song&limit=25&term='+encodeURIComponent(term)+'&callback='+name;document.head.append(s)}
 function art(t){return (t.artworkUrl100||'').replace('100x100bb','600x600bb')}
-function slide(){let a=artists[idx];$('artistName').textContent=a;$('heroImg').removeAttribute('src');$('heroImg').style.display='none';$('dots').replaceChildren();artists.forEach((_,i)=>{let b=document.createElement('button');b.className=i===idx?'active':'';b.ariaLabel=artists[i];b.onclick=()=>{idx=i;slide();reset()};$('dots').append(b)});lookup(a,rs=>{let t=rs.find(x=>x.artistName?.toLowerCase()===a.toLowerCase())||rs[0];if(artists[idx]===a&&t){$('heroImg').src=art(t);$('heroImg').style.display='block'}})}
+function slide(){let a=artists[idx];$('artistName').textContent=a;$('heroImg').removeAttribute('src');$('heroImg').style.display='none';$('dots').replaceChildren();artists.forEach((_,i)=>{let b=document.createElement('button');b.className=i===idx?'active':'';b.ariaLabel=artists[i];b.onclick=()=>{idx=i;slide();reset()};$('dots').append(b)});photo(a).then(url=>{if(artists[idx]===a&&url){$('heroImg').src=url;$('heroImg').style.display='block'}})}
 let timer;function reset(){clearInterval(timer);timer=setInterval(()=>{if(!$('dashboard').hidden&&!paused){idx=(idx+1)%artists.length;slide()}},7000)}
 $('prev').onclick=()=>{idx=(idx+artists.length-1)%artists.length;slide();reset()};$('next').onclick=()=>{idx=(idx+1)%artists.length;slide();reset()};$('hero').onmouseenter=()=>paused=true;$('hero').onmouseleave=()=>paused=false;$('artistOpen').onclick=()=>music(artists[idx]);
 let startX=0;$('hero').ontouchstart=e=>startX=e.touches[0].clientX;$('hero').ontouchend=e=>{let d=e.changedTouches[0].clientX-startX;if(Math.abs(d)>45)(d<0?$('next'):$('prev')).click()};
@@ -40,18 +40,24 @@ let ctx;function clickSound(){ctx??=new AudioContext();ctx.resume();let o=ctx.cr
 let player=new Audio();
 function music(term){show('workspace');let w=$('workspace');w.innerHTML='<h1>Şarkılar ve sanatçılar</h1><div class="row"><input id="search" placeholder="Şarkı veya sanatçı ara"><button id="find" class="primary">Ara</button></div><div class="row"><select id="inst"></select><button id="metro">Metronom</button></div><p class="muted">Dinleme: 30 saniyelik lisanslı önizlemeler. Tam şarkı ve telifli tablar bu prototipte yoktur.</p><div id="results"></div><div id="tabarea"></div>';instruments.forEach(v=>$('inst').add(new Option(v,v)));$('inst').value=saved.main||instruments[0];$('metro').onclick=()=>{let area=$('tabarea');area.innerHTML='<h2>Metronom</h2><label>BPM</label><input id="inlineBpm" type="number" min="30" max="300" value="100"><button id="inlineBeat">Başlat</button>';let running=false,handle;stopBeat=()=>{clearInterval(handle);running=false};$('inlineBeat').onclick=()=>{if(running){stopBeat();$('inlineBeat').textContent='Başlat';return}running=true;$('inlineBeat').textContent='Durdur';let tick=()=>clickSound();tick();handle=setInterval(tick,60000/Math.max(30,Math.min(300,+$('inlineBpm').value||100)))}};$('search').value=term;$('find').onclick=()=>results($('search').value);$('search').onkeydown=e=>{if(e.key==='Enter')$('find').click()};results(term||'rock')}
 function results(term){$('results').textContent='Yükleniyor…';lookup(term,rs=>{if(!$('results'))return;$('results').replaceChildren();if(!rs.length){$('results').textContent='Sonuç bulunamadı veya bağlantı yok.';return}rs.forEach(t=>{let r=document.createElement('div');r.className='track';let im=document.createElement('img');im.src=art(t);im.alt='Albüm kapağı';let d=document.createElement('div');d.textContent=t.trackName+' — '+t.artistName;let b=document.createElement('button');b.textContent='▶';b.disabled=!t.previewUrl;b.onclick=()=>{player.src=t.previewUrl;player.play().catch(()=>alert('Ses çalınamadı'))};let tab=document.createElement('button');tab.textContent='Tab örneği';tab.onclick=()=>{$('tabarea').innerHTML='<h2>Özgün çalışma egzersizi</h2><p>Bu örnek seçilen şarkının transkripsiyonu değildir.</p><pre class="tab">E|----------------0-2-3-|\nB|----------0-1-3-------|\nG|----0-2---------------|\nD|----------------------|\nA|----------------------|\nE|----------------------|</pre>'};r.append(im,d,b,tab);$('results').append(r)})})}
-if(profile){saved.done?dashboard():profilePage()}
+
 
 // Voltune Studio improvements
 const wikiNames=['Electric guitar','Acoustic guitar','Classical guitar','Bass guitar','Ukulele','Violin','Viola','Cello','Double bass','Bağlama','Oud','Mandolin','Banjo','Piano','Kanun (instrument)','Ney','Saxophone','Trumpet','Flute','Clarinet','Drum kit','Goblet drum','Harp','Accordion'];
 const photoCache={};
+const artistTitles={'Metallica':'Metallica','Nirvana':'Nirvana (band)','Slipknot':'Slipknot (band)','Duman':'Duman (band)','maNga':'Manga (band)','Mor ve Ötesi':'Mor ve Ötesi','Pink Floyd':'Pink Floyd','Iron Maiden':'Iron Maiden','Muse':'Muse (band)','Linkin Park':'Linkin Park','Queen':'Queen (band)','Şebnem Ferah':'Şebnem Ferah','Teoman':'Teoman (singer)','Pentagram':'Pentagram (Turkish band)','Radiohead':'Radiohead','AC/DC':'AC/DC','Guns N’ Roses':'Guns N’ Roses','The Beatles':'The Beatles','Korn':'Korn','System of a Down':'System of a Down'};
 async function photo(name){
- if(!photoCache[name]) photoCache[name]=(async()=>{try{
- let u='https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(name.replaceAll(' ','_'));
- let r=await fetch(u);if(!r.ok)throw Error();let j=await r.json();return j.thumbnail?.source||'';
- }catch{return ''}})();return photoCache[name];
+ if(!photoCache[name]) photoCache[name]=(async()=>{
+ const title=artistTitles[name]||name;
+ try{
+ const u='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=800&titles='+encodeURIComponent(title);
+ const r=await fetch(u);if(!r.ok)throw Error();const j=await r.json();
+ const page=Object.values(j.query.pages)[0];if(page.thumbnail?.source)return page.thumbnail.source;
+ }catch{}
+ try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title.replaceAll(' ','_')));const j=await r.json();return j.thumbnail?.source||''}catch{return ''}
+ })();return photoCache[name];
 }
-function putPhoto(el,name){photo(name).then(url=>{if(url){el.src=url;el.hidden=false}})}
+function putPhoto(el,name){photo(name).then(url=>{if(url){el.onload=()=>{el.hidden=false};el.onerror=()=>{el.hidden=true};el.src=url;el.hidden=false}})}
 function photoTile(name,source,action){let b=document.createElement('button');b.className='tile';let im=document.createElement('img');im.alt='';im.hidden=true;putPhoto(im,source);if(name==='Müzisyen profili')im.classList.add('profileBlur');let t=document.createElement('span');t.textContent=name;b.append(im,t);b.onclick=action;return b}
 const oldDashboard=dashboard;
 dashboard=function(){
@@ -91,4 +97,5 @@ $('hero').addEventListener('pointerup',e=>{if(dragX===null)return;let d=e.client
 $('hero').addEventListener('click',e=>{if(dragged){e.stopImmediatePropagation();dragged=false}},true);
 $('hero').addEventListener('pointercancel',()=>dragX=null);
 $('rail').style.scrollBehavior='smooth';
+if(profile){saved.done?dashboard():profilePage()}
 </script></html>
