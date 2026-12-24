@@ -399,6 +399,8 @@ function listen(){
   raf=requestAnimationFrame(listen);
 }
 $('lang').onchange=()=>{lang=$('lang').value;let en=lang==='en';document.documentElement.lang=lang;$('instrument').options[0].text=en?'Acoustic guitar':'Akustik gitar';$('instrument').options[1].text=en?'Bass guitar':'Bas gitar';$('instrument').options[2].text='Ukulele';$('count').options[0].text=en?'6 strings':'6 tel';$('count').options[1].text=en?'7 strings':'7 tel';$('count').options[2].text=en?'8 strings':'8 tel';$('mode').options[0].text=en?'Automatic':'Otomatik';$('mode').options[1].text=en?'Manual':'Manuel';$('stringLabel').textContent=en?'Strings · Tap to hear acoustic guitar':'Teller · Dokun ve sesi dinle';$('foot').textContent=en?'Free • Ad-free • Audio processed locally in your browser.':'Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.';micLabel();display()};
+const requested=new URLSearchParams(location.search).get('instrument');
+if(['acoustic','bass','ukulele'].includes(requested)){ $('instrument').value=requested; instrumentChanged(); }
 controlLabels();
 draw();
 if(new URLSearchParams(location.search).get("lang")==="en"){$("lang").value="en";$("lang").onchange()}
