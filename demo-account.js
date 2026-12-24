@@ -5,6 +5,12 @@
  const dialog = id('accountDialog');
  const clientId = '1088844989-jtl3qbbdlbuub6mfbpcjsb3gtk6kqaqs.apps.googleusercontent.com';
  let profile = null, busy = false, sdk;
+ try { profile=JSON.parse(localStorage.getItem('voltune-profile')||'null'); } catch {}
+ function enter(p){
+  profile=p;
+  localStorage.setItem('voltune-profile',JSON.stringify(p));
+  location.href='studio.html';
+ }
  function render(message = '') {
   const active = !!profile;
   id('accountLabel').textContent = active ? tr('Hesabım','My account') : tr('Giriş yap','Sign in');
@@ -29,7 +35,7 @@
   busy=false; render();
   id('demoNotice').textContent=tr('Giriş tamamlanamadı. Tekrar dene.','Sign-in could not be completed. Try again.');
  }
- id('accountButton').onclick=()=>{render();dialog.showModal();load().catch(error);};
+ id('accountButton').onclick=()=>{if(profile){location.href='studio.html';return;}render();dialog.showModal();load().catch(error);};
  id('googleDemo').onclick=async()=>{
   if(busy)return; busy=true;render();
   try {
@@ -46,7 +52,7 @@
       if(!p.email_verified || !/^[^@]+@gmail\.com$/i.test(p.email||'')) {
        busy=false;render();id('demoNotice').textContent=tr('Doğrulanmış bir Gmail hesabı kullanmalısın.','A verified Gmail account is required.');return;
       }
-      profile={name:p.name||p.email,email:p.email};busy=false;render(tr('Giriş başarılı.','Signed in.'));
+      enter({name:p.name||p.email,email:p.email});busy=false;render(tr('Giriş başarılı.','Signed in.'));
       id('demoNotice').textContent=tr('Oturum bu sayfa yenilenene kadar açık kalır.','Session lasts until this page is refreshed.');
      }catch{error();}
     }
@@ -54,7 +60,7 @@
    client.requestAccessToken({prompt:'select_account'});
   }catch{error();}
  };
- id('logout').onclick=()=>{profile=null;render();dialog.close();};
+ id('logout').onclick=()=>{profile=null;localStorage.removeItem('voltune-profile');render();dialog.close();};
  id('language').addEventListener('click',()=>render());
  render();
 })();
