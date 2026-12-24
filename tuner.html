@@ -156,14 +156,16 @@ async function playTone(loop=true){
   try{
     await audio();
     if(request!==playRequest)return;
-    const rate=44100;
     baseHz=freq();
-    const samples=guitarPluck(baseHz,rate);
-    const buffer=ctx.createBuffer(1,samples.length,rate);
-    buffer.copyToChannel(samples,0);
+    let sample;
+    try { sample=await window.VoltuneSamples.get(ctx,baseHz); } catch {}
+    if(request!==playRequest)return;
     tone=ctx.createBufferSource();
-    tone.buffer=buffer;
-    tone.loop=loop;
+    if(sample){tone.buffer=sample.buffer;tone.playbackRate.value=sample.rate;}
+    else {const rate=44100,samples=guitarPluck(baseHz,rate);
+      const buffer=ctx.createBuffer(1,samples.length,rate);
+      buffer.copyToChannel(samples,0);tone.buffer=buffer;}
+    tone.loop=false;
     gain=ctx.createGain();
     gain.gain.value=volume*.003;
     tone.connect(gain);
