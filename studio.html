@@ -204,7 +204,7 @@ async function openArtistId(id,name){
  for(const link of row.querySelectorAll('td a[href]')){
  let href=link.getAttribute('href')||'';
  if(!href.startsWith('/wiki/')&&!href.startsWith('./'))continue;
- let title=decodeURIComponent(href.replace(/^\\/wiki\\/|^\\.\\//,'').split('#')[0]).replace(/_/g,' ');
+ let title=decodeURIComponent(href.startsWith('/wiki/')?href.slice(6):href.slice(2)).split('#')[0]).replace(/_/g,' ');
  if(!title||title.includes(':')||!link.textContent.trim())continue;
  wikiMembers.push({title,language,name:link.textContent.trim()});
  }
