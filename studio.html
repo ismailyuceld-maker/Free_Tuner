@@ -140,9 +140,21 @@ async function resolveArtist(name){
  }
  return null;
 }
+// Use the exact artist's Wikidata portrait, never a broad Commons search.
+function portraitFor(e){
+ const claims=(e.claims?.P18||[]).filter(c=>c.mainsnak?.datavalue?.value&&c.rank!=='deprecated');
+ const c=claims.find(c=>c.rank==='preferred')||claims[0];
+ return c?'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(c.mainsnak.datavalue.value)+'?width=800':null;
+}
+function loadArtistPortrait(img,e){
+ img.hidden=true;let primary=portraitFor(e);
+ const set=url=>{if(!url)return;img.onload=()=>{img.hidden=false};img.onerror=()=>{img.hidden=true};img.src=url};
+ if(primary){img.onerror=()=>{img.onerror=null;wikiBio(e).then(p=>{if(p?.image)set(p.image)}).catch(()=>{})};img.onload=()=>{img.hidden=false};img.src=primary}
+ else wikiBio(e).then(p=>{if(p?.image)set(p.image)}).catch(()=>{});
+}
 function artistCard(id,name,description,open){
  let b=document.createElement('button');b.className='tile';let im=document.createElement('img');im.alt='';im.hidden=true;let t=document.createElement('span');t.textContent=name;b.append(im,t);if(description){let s=document.createElement('small');s.textContent=description;b.append(s)}
- b.onclick=()=>open(id,name);entity(id).then(e=>wikiBio(e)).then(p=>{if(p?.image){im.src=p.image;im.hidden=false}}).catch(()=>{});return b
+ b.onclick=()=>open(id,name);entity(id).then(e=>loadArtistPortrait(im,e)).catch(()=>{});return b
 }
 async function openArtistId(id,name){
  currentArtist=name;show('workspace');let w=$('workspace');w.replaceChildren();
@@ -153,7 +165,7 @@ async function openArtistId(id,name){
  let e=await entity(id);if(!w.contains(body))return;h.textContent=artistLabel(e);
  let p=null;try{p=await wikiBio(e)}catch{}
  if(!w.contains(body))return;body.replaceChildren();
- if(p?.image){let im=document.createElement('img');im.className='bioPhoto';im.src=p.image;im.alt=h.textContent;body.append(im)}
+ {let im=document.createElement('img');im.className='bioPhoto';im.alt=h.textContent;im.hidden=true;body.append(im);loadArtistPortrait(im,e)}
  // Keep each biography and each source section separate.
  let sections=(p?.text||'').split(/^={2,}\s*(.*?)\s*={2,}\s*$/m);
  let intro=sections.shift()||e.descriptions?.[lang]?.value||e.descriptions?.en?.value||artistMessage('Bu sanatçı için biyografi henüz bulunamadı.','No biography is available for this artist yet.');
