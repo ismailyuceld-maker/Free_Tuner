@@ -246,8 +246,8 @@ function wave(index){
   $('#wave').setAttribute('d',points.join(' '));
 }
 wave(0);
-function guitarPluck(hz,rate=32000){
-  const pcm=new Float32Array(Math.round(rate*3.6));
+function guitarPluck(hz,rate=44100){
+  const pcm=new Float32Array(Math.round(rate*4.2));
   const tau=2*Math.PI;
   // Damped sinusoid with a short attack. Rotate the phase without a per-sample sine.
   function mode(f,amplitude,seconds,phase,attack){
@@ -255,14 +255,18 @@ function guitarPluck(hz,rate=32000){
     const c=Math.cos(step)*decay,s=Math.sin(step)*decay;
     let x=amplitude*Math.cos(phase),y=amplitude*Math.sin(phase);
     const rise=Math.exp(-1/(attack*rate));
+    const bend=Math.exp(-1/(.045*rate)); let bendEnv=1;
     let transient=1;
     const end=Math.min(pcm.length,Math.ceil(seconds*rate*8));
     for(let i=0;i<end;i++){
       pcm[i]+=y*(1-transient);
       transient*=rise;
-      const next=x*c-y*s;
-      y=x*s+y*c;
-      x=next;
+      // A freshly plucked string starts slightly sharp and settles.
+      const correction=step*.0018*bendEnv;
+      const cc=c-s*correction, ss=s+c*correction;
+      const next=x*cc-y*ss;
+      y=x*ss+y*cc;
+      x=next; bendEnv*=bend;
     }
   }
 
@@ -294,7 +298,7 @@ function guitarPluck(hz,rate=32000){
       seed=(Math.imul(1664525,seed)+1013904223)>>>0;
       low+=.69*(seed/2147483648-1-low);
       high+=.12*(low-high);
-      pcm[i]+=.29*(low-high)*Math.exp(-i/(rate*.009))*Math.min(1,i/(rate*.0008));
+      pcm[i]+=.42*(low-high)*Math.exp(-i/(rate*.012))*Math.min(1,i/(rate*.0005));
     }
     pcm[i]*=Math.min(1,(pcm.length-1-i)/(rate*.23));
     peak=Math.max(peak,Math.abs(pcm[i]));
@@ -336,7 +340,7 @@ strings.forEach((note,index)=>{
       await context.resume();
       silence();
       const source=context.createBufferSource(), volume=context.createGain();
-      const rate=32000, samples=guitarPluck(frequency,rate);
+      const rate=44100, samples=guitarPluck(frequency,rate);
       const buffer=context.createBuffer(1,samples.length,rate);
       buffer.copyToChannel(samples,0);
       source.buffer=buffer;
