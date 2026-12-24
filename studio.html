@@ -174,6 +174,7 @@ async function openArtistId(id,name){
  let grid=document.createElement('div');grid.className='tiles';w.append(grid);
  let members=new Set();
  let incomplete=false;
+ let wikiMembers=[];
  const addMember=v=>{if(/^Q[0-9]+$/.test(v||''))members.add(v)};
  for(const c of e.claims?.P527||[])addMember(c.mainsnak?.datavalue?.value?.id);
  // Combine both directions, including historical membership and part-of links.
@@ -198,7 +199,16 @@ async function openArtistId(id,name){
  const collect=node=>{for(let link of node.querySelectorAll('a[href]')){let href=link.getAttribute('href')||'';if(!href.startsWith('/wiki/')&&!href.startsWith('./'))continue;let t=decodeURIComponent(href.replace(/^\/wiki\/|^\.\//,'').split('#')[0]);if(t&&!t.includes(':'))links.add(t.replace(/_/g,' '));}};
  for(let row of doc.querySelectorAll('table.infobox tr')){
  let label=row.querySelector('th')?.textContent||'';
- if(/members|past members|former members|üyeler|üyeleri|üye kadrosu|kadro/i.test(label))collect(row);
+ if(/members|past members|former members|üyeler|üyeleri|üye kadrosu|kadro/i.test(label)){
+ collect(row);
+ for(const link of row.querySelectorAll('td a[href]')){
+ let href=link.getAttribute('href')||'';
+ if(!href.startsWith('/wiki/')&&!href.startsWith('./'))continue;
+ let title=decodeURIComponent(href.replace(/^\\/wiki\\/|^\\.\\//,'').split('#')[0]).replace(/_/g,' ');
+ if(!title||title.includes(':')||!link.textContent.trim())continue;
+ wikiMembers.push({title,language,name:link.textContent.trim()});
+ }
+ }
  }
  for(let heading of doc.querySelectorAll('h2,h3,h4,h5')){
  let label=heading.textContent.replace(/\[.*?\]/g,'').trim();
@@ -254,6 +264,12 @@ async function openArtistId(id,name){
  let card=photoTile(item.name,item.name,()=>artistPage(item.name));grid.append(card);count++;
  }
  }
+ // Preserve infobox members even if Wikidata lacks a human classification or biography.
+ let seen=new Set([...grid.querySelectorAll('button')].map(b=>b.querySelector('span')?.textContent?.toLocaleLowerCase()));
+ for(const item of wikiMembers){
+ let key=item.name.toLocaleLowerCase();if(seen.has(key))continue;seen.add(key);
+ let card=photoTile(item.name,item.title,()=>openWikiMember(item));grid.append(card);count++;
+ }
  status.textContent=incomplete?artistMessage('Bazı üyeler yüklenemedi; tekrar deneyebilirsin.','Some members could not be loaded; try again.'):count?'':artistMessage('Kaynakta üye kaydı bulunamadı.','No member records found in the source.');
  }
 
@@ -273,4 +289,19 @@ artistList=function(){
  }catch{if(n===seq)grid.textContent=artistMessage('Arama yüklenemedi.','Search failed.')}};
 };
 
+
+// Open a member's own Wikipedia biography when Wikidata has no usable record.
+async function openWikiMember(item){
+ currentArtist=item.name;show('workspace');let w=$('workspace');w.replaceChildren();
+ let back=document.createElement('button');back.textContent=artistMessage('Sanatçılar','Artists');back.onclick=artistList;w.append(back);
+ let h=document.createElement('h1');h.textContent=item.name;w.append(h);
+ let p=document.createElement('p');p.textContent=artistMessage('Biyografi yükleniyor…','Loading biography…');w.append(p);
+ try{
+ let j=await fetch('https://'+item.language+'.wikipedia.org/w/api.php?'+new URLSearchParams({origin:'*',action:'query',format:'json',redirects:'1',prop:'extracts|pageimages|info',explaintext:'1',piprop:'thumbnail',pithumbsize:'800',inprop:'url',titles:item.title})).then(r=>r.json());
+ if(!w.contains(p))return;let page=Object.values(j.query.pages)[0];
+ if(page.thumbnail){let im=document.createElement('img');im.className='bioPhoto';im.src=page.thumbnail.source;w.insertBefore(im,p)}
+ p.textContent=page.extract||artistMessage('Biyografi bulunamadı.','Biography not found.');p.style.whiteSpace='pre-line';
+ if(page.fullurl){let a=document.createElement('a');a.href=page.fullurl;a.target='_blank';a.rel='noopener';a.textContent=artistMessage('Kaynak: Wikipedia','Source: Wikipedia');w.append(a)}
+ }catch{p.textContent=artistMessage('Biyografi yüklenemedi.','Could not load biography.')}
+}
 </script></html>
