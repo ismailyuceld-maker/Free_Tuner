@@ -99,6 +99,7 @@ article{padding:0 0 0 44px!important;position:relative}article svg{position:abso
  header{padding-bottom:40px}
 }
 @media(max-width:370px){#accountButton svg{display:none}}
+.welcomeActions{margin-top:24px}.welcomeActions .cta{margin-top:0}.signupPrompt{margin-top:14px}.signupPrompt button{color:var(--mint);font-weight:700;text-decoration:underline}.cta.later{background:transparent;color:var(--soft);border:1px solid #ffffff40;box-shadow:none;margin-top:16px;padding:12px 18px}.cta.later:hover{color:var(--mint);border-color:var(--mint)}@media(max-width:800px){.welcomeActions .cta,.cta.later{margin-inline:auto}}
 </style>
 </head>
 <body>
@@ -114,9 +115,9 @@ article{padding:0 0 0 44px!important;position:relative}article svg{position:abso
 <div class="hero">
 <div>
 <div class="eyebrow" data-en="Online guitar tuner">Online gitar akort cihazı</div>
-<h1><span data-en="Tune your">Gitarını</span><br><em data-en="guitar.">akort et.</em></h1>
+<h1><span data-en="Welcome to">Free Tuner’a</span><br><em data-en="Free Tuner">hoş geldiniz</em></h1>
 <p class="intro" data-en="Use your microphone or play a reference tone. Free, ad-free and right in your browser.">Mikrofonunu kullan ya da referans seslerini dinle. Doğrudan tarayıcında, ücretsiz ve reklamsız.</p>
-<a class="cta" href="tuner.html"><span data-en="Open tuner">Akort cihazını aç</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+<div class="welcomeActions"><button class="cta" id="welcomeLogin"><span data-en="Sign in">Giriş yap</span></button><p class="signupPrompt"><span data-en="Don't have an account?">Hesaba sahip değil misin?</span> <button id="welcomeRegister" data-en="Sign up">Üye ol</button></p></div><a class="cta later" href="tuner.html"><span data-en="Later — open tuner">Daha sonra</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
 </div>
 <figure>
 <div class="amp">
@@ -186,6 +187,8 @@ article{padding:0 0 0 44px!important;position:relative}article svg{position:abso
 <script>
 const $ = selector => document.querySelector(selector);
 $('#help').onclick = () => $('dialog').showModal();
+$('#welcomeLogin').onclick = () => $('#accountButton').click();
+$('#welcomeRegister').onclick = () => $('#accountButton').click();
 const labels = [...document.querySelectorAll('[data-en]')];
 labels.forEach(el => el.dataset.tr = el.textContent);
 $('#language').onclick = () => {
@@ -195,7 +198,7 @@ $('#language').onclick = () => {
   labels.forEach(el => el.textContent = el.dataset[lang]);
   $('#language').ariaLabel = english ? 'Türkçeye geç' : 'Switch to English';
   document.title = english ? 'Free Tuner — Online guitar tuner' : 'Free Tuner — Ücretsiz gitar akort cihazı';
-  $('.cta').href = english ? 'tuner.html?lang=en' : 'tuner.html';
+  $('.later').href = english ? 'tuner.html?lang=en' : 'tuner.html';
 };
 for(let i=-25;i<=25;i++){
   const tick = document.createElementNS('http://www.w3.org/2000/svg','path');
