@@ -74,8 +74,8 @@ function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[s
 for(let i=-6;i<=6;i++){let t=i*Math.PI/12;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1:150+113*Math.sin(t),y1:125-113*Math.cos(t),x2:150+101*Math.sin(t),y2:125-101*Math.cos(t),stroke:'#bbb','stroke-width':2}))l.setAttribute(k,v);$('ticks').append(l)}
 function audio(){ctx=ctx||new AudioContext();return ctx.resume()}
 // Render one pluck at a fixed rate. Web Audio resamples it for the output device.
-function guitarPluck(hz,rate=32000){
-  const pcm=new Float32Array(Math.round(rate*3.6));
+function guitarPluck(hz,rate=44100){
+  const pcm=new Float32Array(Math.round(rate*4.2));
   const tau=2*Math.PI;
   // Damped sinusoid with a short attack. Rotate the phase without a per-sample sine.
   function mode(f,amplitude,seconds,phase,attack){
@@ -83,14 +83,18 @@ function guitarPluck(hz,rate=32000){
     const c=Math.cos(step)*decay,s=Math.sin(step)*decay;
     let x=amplitude*Math.cos(phase),y=amplitude*Math.sin(phase);
     const rise=Math.exp(-1/(attack*rate));
+    const bend=Math.exp(-1/(.045*rate)); let bendEnv=1;
     let transient=1;
     const end=Math.min(pcm.length,Math.ceil(seconds*rate*8));
     for(let i=0;i<end;i++){
       pcm[i]+=y*(1-transient);
       transient*=rise;
-      const next=x*c-y*s;
-      y=x*s+y*c;
-      x=next;
+      // A freshly plucked string starts slightly sharp and settles.
+      const correction=step*.0018*bendEnv;
+      const cc=c-s*correction, ss=s+c*correction;
+      const next=x*cc-y*ss;
+      y=x*ss+y*cc;
+      x=next; bendEnv*=bend;
     }
   }
 
@@ -122,7 +126,7 @@ function guitarPluck(hz,rate=32000){
       seed=(Math.imul(1664525,seed)+1013904223)>>>0;
       low+=.69*(seed/2147483648-1-low);
       high+=.12*(low-high);
-      pcm[i]+=.29*(low-high)*Math.exp(-i/(rate*.009))*Math.min(1,i/(rate*.0008));
+      pcm[i]+=.42*(low-high)*Math.exp(-i/(rate*.012))*Math.min(1,i/(rate*.0005));
     }
     pcm[i]*=Math.min(1,(pcm.length-1-i)/(rate*.23));
     peak=Math.max(peak,Math.abs(pcm[i]));
@@ -152,7 +156,7 @@ async function playTone(loop=true){
   try{
     await audio();
     if(request!==playRequest)return;
-    const rate=32000;
+    const rate=44100;
     baseHz=freq();
     const samples=guitarPluck(baseHz,rate);
     const buffer=ctx.createBuffer(1,samples.length,rate);
