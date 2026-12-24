@@ -223,11 +223,13 @@ $('#language').onclick = () => {
   const english = document.documentElement.lang === 'tr';
   const lang = english ? 'en' : 'tr';
   document.documentElement.lang = lang;
+  localStorage.setItem('voltune-language',lang);
   labels.forEach(el => el.textContent = el.dataset[lang]);
   $('#language').ariaLabel = english ? 'Türkçeye geç' : 'Switch to English';
   document.title = english ? 'Voltune — Online guitar tuner' : 'Voltune — Ücretsiz gitar akort cihazı';
   $('.later').href = english ? 'tuner.html?lang=en' : 'tuner.html';
 };
+if(localStorage.getItem('voltune-language')==='en') $('#language').click();
 for(let i=-25;i<=25;i++){
   const tick = document.createElementNS('http://www.w3.org/2000/svg','path');
   const major = i%5 === 0;
