@@ -71,6 +71,7 @@ body:after{background:radial-gradient(ellipse 26% 35% at 78% 56%,#168d5d 0%,#116
 <div id="transport"><button id="play">▶ Referans çal</button><button id="stop">■ Durdur</button></div>
 <p class="muted" id="hint"></p>
 </section><footer id="foot">Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.</footer></main>
+<script src="recorded-instruments.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const midi={E1:28,Fs1:30,A1:33,B1:35,D2:38,E2:40,A2:45,D3:50,G3:55,B3:59,E4:64};
@@ -202,7 +203,13 @@ async function playTone(loop=true){
     if(request!==playRequest)return;
     baseHz=freq();
     let sample;
-    try { if($('instrument').value==='guitar') sample=await window.VoltuneSamples.get(ctx,baseHz); } catch {}
+    const inst=$('instrument').value;
+    if(window.VoltuneRecorded.has(inst)){
+      sample=await window.VoltuneRecorded.get(ctx,inst,baseHz);
+    } else if(inst!=='chromatic'){
+      $('status').textContent=lang==='tr'?'Bu enstrümanın gerçek kaydı henüz eklenmedi.':'A recording for this instrument is not available yet.';
+      return;
+    }
     if(request!==playRequest)return;
     tone=ctx.createBufferSource();
     if(sample){tone.buffer=sample.buffer;tone.playbackRate.value=sample.rate;}
