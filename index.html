@@ -163,11 +163,11 @@ article{padding:0 0 0 44px!important;position:relative}article svg{position:abso
 </dialog>
 <dialog id="accountDialog" aria-labelledby="accountTitle" aria-describedby="demoNotice">
 <form method="dialog"><button aria-label="Kapat / Close">×</button></form>
-<span class="demoTag" data-en="DEMO ACCOUNT">DEMO HESAP</span>
+<span class="demoTag" data-en="GOOGLE ACCOUNT">GOOGLE HESABI</span>
 <div id="profileIcon" hidden><div class="avatar" aria-hidden="true">DK</div></div>
 <h2 id="accountTitle"></h2>
 <div id="guest">
-<p data-en="Your first sign-in automatically creates a demo account.">İlk girişinde demo hesabın otomatik olarak oluşturulur.</p>
+<p data-en="Sign in with your Gmail account.">Gmail hesabınla giriş yap.</p>
 <button id="googleDemo" class="accountAction">
 <svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:none;width:20px;height:20px">
 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -179,10 +179,10 @@ article{padding:0 0 0 44px!important;position:relative}article svg{position:abso
 </div>
 <div id="member" hidden>
 <p id="accountMessage" role="status"></p>
-<p>Deniz Kaya · deniz@example.com</p>
+<p id="profileDetails"></p>
 <button id="logout" class="accountAction" data-en="Sign out">Çıkış yap</button>
 </div>
-<p class="notice" id="demoNotice" data-en="This preview uses a sample profile. It won’t connect to Google or create a real account.">Bu önizlemede örnek profil kullanılır. Google’a bağlanılmaz ve gerçek hesap oluşturulmaz.</p>
+<p class="notice" id="demoNotice" data-en="Google sign-in is optional. The tuner is available without an account.">Google ile giriş isteğe bağlıdır. Akort cihazını hesapsız da kullanabilirsin.</p>
 </dialog>
 <script>
 const $ = selector => document.querySelector(selector);
