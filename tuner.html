@@ -169,7 +169,7 @@ function guitarPluck(hz,rate=44100){
 
 function instrumentPluck(hz,rate){
 const inst=$('instrument').value;
-if(['guitar','electric','classical'].includes(inst))return guitarPluck(hz,rate);
+if(['guitar','electric','classical','ukulele','baglama','oud','mandolin','banjo','qanun','harp'].includes(inst))return guitarPluck(hz,rate);
 const out=new Float32Array(rate*3), bass=inst==='bass';
 for(let i=0;i<out.length;i++){
 const t=i/rate,attack=1-Math.exp(-t/.003);
@@ -204,12 +204,13 @@ async function playTone(loop=true){
     baseHz=freq();
     let sample;
     const inst=$('instrument').value;
-    if(window.VoltuneRecorded.has(inst)){
-      sample=await window.VoltuneRecorded.get(ctx,inst,baseHz);
-    } else if(inst!=='chromatic'){
-      $('status').textContent=lang==='tr'?'Bu enstrümanın gerçek kaydı henüz eklenmedi.':'A recording for this instrument is not available yet.';
-      return;
-    }
+    let recorded=false;
+    try {
+      if(window.VoltuneRecorded?.has(inst)){
+        sample=await window.VoltuneRecorded.get(ctx,inst,baseHz);
+        recorded=!!sample;
+      }
+    } catch(e){ console.warn('Recording unavailable',e); }
     if(request!==playRequest)return;
     tone=ctx.createBufferSource();
     if(sample){tone.buffer=sample.buffer;tone.playbackRate.value=sample.rate;}
@@ -225,6 +226,7 @@ async function playTone(loop=true){
     const current=tone, level=gain;
     current.onended=()=>{current.disconnect();level.disconnect();if(tone===current){tone=null;gain=null;$('play').className=''}};
     $('play').className='active';
+    $('status').textContent=recorded?(lang==='tr'?'Kayıtlı enstrüman sesi':'Recorded instrument'):(lang==='tr'?'Sentezlenmiş referans sesi':'Synthesized reference tone');
   }catch(e){
     $('play').className='';
     $('status').textContent=lang==='tr'?'Ses çalınamadı':'Audio unavailable';
