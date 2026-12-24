@@ -280,7 +280,11 @@ async function openArtistId(id,name){
  let seen=new Set([...grid.querySelectorAll('button')].map(b=>b.querySelector('span')?.textContent?.toLocaleLowerCase()));
  for(const item of wikiMembers){
  let key=item.name.toLocaleLowerCase();if(seen.has(key))continue;seen.add(key);
- let card=photoTile(item.name,item.title,()=>openWikiMember(item));grid.append(card);count++;
+ let card=photoTile(item.name,'',()=>openWikiMember(item));
+ let img=card.querySelector('img');img.hidden=true;
+ fetch('https://'+item.language+'.wikipedia.org/w/api.php?'+new URLSearchParams({origin:'*',action:'query',format:'json',redirects:'1',prop:'pageimages',piprop:'thumbnail',pithumbsize:'800',titles:item.title})).then(r=>r.json()).then(j=>{
+ let p=Object.values(j.query?.pages||{})[0];if(p?.thumbnail?.source){img.onload=()=>img.hidden=false;img.onerror=()=>img.hidden=true;img.src=p.thumbnail.source}
+ }).catch(()=>{});grid.append(card);count++;
  }
  status.textContent=incomplete?artistMessage('Bazı üyeler yüklenemedi; tekrar deneyebilirsin.','Some members could not be loaded; try again.'):count?'':artistMessage('Kaynakta üye kaydı bulunamadı.','No member records found in the source.');
  }
