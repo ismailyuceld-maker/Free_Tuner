@@ -47,17 +47,25 @@ const wikiNames=['Electric guitar','Acoustic guitar','Classical guitar','Bass gu
 const photoCache={};
 const artistTitles={'Metallica':'Metallica','Nirvana':'Nirvana (band)','Slipknot':'Slipknot (band)','Duman':'Duman (band)','maNga':'Manga (band)','Mor ve Ötesi':'Mor ve Ötesi','Pink Floyd':'Pink Floyd','Iron Maiden':'Iron Maiden','Muse':'Muse (band)','Linkin Park':'Linkin Park','Queen':'Queen (band)','Şebnem Ferah':'Şebnem Ferah','Teoman':'Teoman (singer)','Pentagram':'Pentagram (Turkish band)','Radiohead':'Radiohead','AC/DC':'AC/DC','Guns N’ Roses':'Guns N’ Roses','The Beatles':'The Beatles','Korn':'Korn','System of a Down':'System of a Down'};
 async function photo(name){
+ if(!name)return '';
  if(!photoCache[name]) photoCache[name]=(async()=>{
  const title=artistTitles[name]||name;
- try{
- const u='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=800&titles='+encodeURIComponent(title);
- const r=await fetch(u);if(!r.ok)throw Error();const j=await r.json();
- const page=Object.values(j.query.pages)[0];if(page.thumbnail?.source)return page.thumbnail.source;
+ const urls=[
+ 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=800&titles='+encodeURIComponent(title),
+ 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch='+encodeURIComponent(title+' filetype:bitmap')+'&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800'
+ ];
+ for(let i=0;i<urls.length;i++){
+ try{const r=await fetch(urls[i]);if(!r.ok)continue;const j=await r.json();const pages=Object.values(j.query?.pages||{});
+ for(const p of pages){const u=p.thumbnail?.source||p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url;if(u)return u;}
  }catch{}
- try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title.replaceAll(' ','_')));const j=await r.json();return j.thumbnail?.source||''}catch{return ''}
- })();return photoCache[name];
+ }
+ return '';
+ })().then(url=>{if(!url)delete photoCache[name];return url});return photoCache[name];
 }
-function putPhoto(el,name){photo(name).then(url=>{if(url){el.onload=()=>{el.hidden=false};el.onerror=()=>{el.hidden=true};el.src=url;el.hidden=false}})}
+function putPhoto(el,name){
+ el.hidden=true;
+ photo(name).then(url=>{if(!url)return;el.onload=()=>{el.hidden=false};el.onerror=()=>{el.hidden=true;delete photoCache[name]};el.src=url;});
+}
 function photoTile(name,source,action){let b=document.createElement('button');b.className='tile';let im=document.createElement('img');im.alt='';im.hidden=true;putPhoto(im,source);if(name==='Müzisyen profili')im.classList.add('profileBlur');let t=document.createElement('span');t.textContent=name;b.append(im,t);b.setAttribute('aria-label',name);b.onclick=action;return b}
 const oldDashboard=dashboard;
 dashboard=function(){
