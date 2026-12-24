@@ -33,15 +33,15 @@ body{padding-bottom:36px}
 /* Voltune: slow, fluid lava-lamp ambience */
 body{isolation:isolate;position:relative;background:#141319!important}
 body:before,body:after{content:"";position:fixed;pointer-events:none;z-index:-1;inset:-22%;background-size:100% 100%;filter:blur(38px);will-change:transform;opacity:.85}
-body:before{background:radial-gradient(ellipse 27% 32% at 24% 32%,#843cbb 0%,#5c288b 35%,transparent 75%),radial-gradient(ellipse 22% 27% at 66% 78%,#7539a5 0%,transparent 75%);animation:lavaPurple 19s ease-in-out infinite alternate}
-body:after{background:radial-gradient(ellipse 26% 35% at 78% 56%,#168d5d 0%,#116749 34%,transparent 75%),radial-gradient(ellipse 19% 24% at 33% 83%,#219b69 0%,transparent 75%);animation:lavaGreen 23s ease-in-out infinite alternate}
+body:before{background:radial-gradient(ellipse 27% 32% at 24% 32%,#843cbb 0%,#5c288b 35%,transparent 75%),radial-gradient(ellipse 22% 27% at 66% 78%,#7539a5 0%,transparent 75%);animation:lavaPurple 8s ease-in-out infinite alternate}
+body:after{background:radial-gradient(ellipse 26% 35% at 78% 56%,#168d5d 0%,#116749 34%,transparent 75%),radial-gradient(ellipse 19% 24% at 33% 83%,#219b69 0%,transparent 75%);animation:lavaGreen 10s ease-in-out infinite alternate}
 @keyframes lavaPurple{0%{transform:translate(-3%,0) scale(1) rotate(-8deg)}50%{transform:translate(8%,8%) scale(1.12) rotate(5deg)}100%{transform:translate(17%,-7%) scale(.94) rotate(13deg)}}
 @keyframes lavaGreen{0%{transform:translate(3%,0) scale(1) rotate(7deg)}50%{transform:translate(-8%,-9%) scale(1.13) rotate(-6deg)}100%{transform:translate(-17%,6%) scale(.96) rotate(-14deg)}}
 @media(prefers-reduced-motion:reduce){body:before,body:after{animation:none!important;will-change:auto}}
 </style><main><h1>VOLTUNE</h1><section><div class="screen"><canvas id="wave" width="600" height="60"></canvas>
 <svg viewBox="0 0 300 150" aria-label="Akort ibresi"><path d="M30 125 A120 120 0 0 1 270 125" fill="none" stroke="#383541" stroke-width="13"/><path d="M139 5.5 A120 120 0 0 1 161 5.5" fill="none" stroke="#62ed91" stroke-width="13"/><g id="ticks"></g><path id="needle" d="M150 125 L150 25" stroke="#f1e9ff" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="125" r="7" fill="#bdb4ce"/><text x="20" y="145" fill="#aaa" font-size="10">LOW</text><text x="255" y="145" fill="#aaa" font-size="10">HIGH</text></svg>
 <div class="note" id="note">B1</div><div class="muted" id="hz"></div><div id="status">Hazır</div></div>
-<div class="row"><select id="lang" aria-label="Dil"><option value="tr">Türkçe</option><option value="en">English</option></select><select id="count" aria-label="Tel sayısı"><option value="6">6 tel</option><option value="7" selected>7 tel</option><option value="8">8 tel</option></select><select id="tuning" aria-label="Akort"><option value="standard">Standard</option><option value="drop">Drop</option></select><select id="mode"><option value="auto">Otomatik</option><option value="manual">Manuel</option></select></div>
+<div class="row"><select id="lang" aria-label="Dil"><option value="tr">Türkçe</option><option value="en">English</option></select><select id="instrument" aria-label="Enstrüman"><option value="guitar">Akustik gitar</option><option value="bass">Bas gitar</option><option value="ukulele">Ukulele</option></select><select id="count" aria-label="Tel sayısı"><option value="6">6 tel</option><option value="7" selected>7 tel</option><option value="8">8 tel</option></select><select id="tuning" aria-label="Akort"><option value="standard">Standard</option><option value="drop">Drop</option></select><select id="mode"><option value="auto">Otomatik</option><option value="manual">Manuel</option></select></div>
 <div class="muted" id="stringLabel">Teller · Dokun ve akustik gitar sesini dinle</div><div class="strings" id="strings"></div>
 <div class="row"><button id="mic">Mikrofonu aç</button></div>
 <div class="knobs">
@@ -73,9 +73,13 @@ body:after{background:radial-gradient(ellipse 26% 35% at 78% 56%,#168d5d 0%,#116
 <script>
 const $=id=>document.getElementById(id);
 const midi={E1:28,Fs1:30,A1:33,B1:35,D2:38,E2:40,A2:45,D3:50,G3:55,B3:59,E4:64};
+Object.assign(midi,{G2:43,C4:60,A4:69,G1:31,C2:36,D1:26,F3:53,G4:67});
 const base=['E2','A2','D3','G3','B3','E4'];
 let a=440,p=0,sel=0,ctx,tone,gain,stream,analyser,source,raf,live=false,lang='tr',reading=false;
-function notes(){let n=+$('count').value;let arr=n===6?[...base]:n===7?['B1',...base]:['Fs1','B1',...base];if($('tuning').value==='drop')arr[0]=n===6?'D2':n===7?'A1':'E1';return arr}
+function notes(){const inst=$('instrument').value;
+if(inst==='bass')return $('tuning').value==='drop'?['D1','A1','D2','G2']:['E1','A1','D2','G2'];
+if(inst==='ukulele')return $('tuning').value==='drop'?['F3','C4','E4','A4']:['G4','C4','E4','A4'];
+let n=+$('count').value;let arr=n===6?[...base]:n===7?['B1',...base]:['Fs1','B1',...base];if($('tuning').value==='drop')arr[0]=n===6?'D2':n===7?'A1':'E1';return arr}
 function name(n){return n.replace('Fs','F♯')}
 function freq(i=sel){return a*2**((midi[notes()[i]]-69)/12)}
 function draw(){let arr=notes();sel=Math.min(sel,arr.length-1);$('strings').replaceChildren();arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{resetTracking();sel=i;p=0;stopTone();draw();playTone(false)};$('strings').append(b)});display()}
@@ -145,6 +149,20 @@ function guitarPluck(hz,rate=44100){
   return pcm;
 }
 
+function instrumentPluck(hz,rate){
+const inst=$('instrument').value;
+if(inst==='guitar')return guitarPluck(hz,rate);
+const out=new Float32Array(rate*3), bass=inst==='bass';
+for(let i=0;i<out.length;i++){
+const t=i/rate,attack=1-Math.exp(-t/.003);
+let v=0;
+for(let k=1;k<=12;k++){
+const amp=bass?1/Math.pow(k,1.45):Math.sin(k*.7)/Math.pow(k,1.2);
+v+=amp*Math.sin(2*Math.PI*hz*k*t)*Math.exp(-t*(bass?1.1+.18*k:2.1+.25*k));
+}
+out[i]=.65*attack*v*Math.min(1,(out.length-i)/(rate*.15));
+}return out;
+}
 let playRequest=0, baseHz=0;
 function stopTone(){
   playRequest++;
@@ -167,11 +185,11 @@ async function playTone(loop=true){
     if(request!==playRequest)return;
     baseHz=freq();
     let sample;
-    try { sample=await window.VoltuneSamples.get(ctx,baseHz); } catch {}
+    try { if($('instrument').value==='guitar') sample=await window.VoltuneSamples.get(ctx,baseHz); } catch {}
     if(request!==playRequest)return;
     tone=ctx.createBufferSource();
     if(sample){tone.buffer=sample.buffer;tone.playbackRate.value=sample.rate;}
-    else {const rate=44100,samples=guitarPluck(baseHz,rate);
+    else {const rate=44100,samples=instrumentPluck(baseHz,rate);
       const buffer=ctx.createBuffer(1,samples.length,rate);
       buffer.copyToChannel(samples,0);tone.buffer=buffer;}
     tone.loop=false;
@@ -192,6 +210,14 @@ $('play').onclick=()=>playTone(true);
 $('stop').onclick=stopTone;
 function reset(){resetTracking();sel=0;p=0;stopTone();draw()}
 $('count').onchange=$('tuning').onchange=reset;
+function instrumentChanged(){
+const guitar=$('instrument').value==='guitar';
+$('count').hidden=!guitar;
+$('count').style.display=guitar?'':'none';
+$('tuning').options[1].textContent=guitar?'Drop':'Alternatif';
+reset();
+}
+$('instrument').onchange=instrumentChanged;
 let volume=50;
 const controls=[
   {id:'a',min:420,max:460,initial:440,get:()=>a,set:v=>{a=v;resetTracking();display()}},
@@ -372,7 +398,7 @@ function listen(){
   }
   raf=requestAnimationFrame(listen);
 }
-$('lang').onchange=()=>{lang=$('lang').value;let en=lang==='en';document.documentElement.lang=lang;$('count').options[0].text=en?'6 strings':'6 tel';$('count').options[1].text=en?'7 strings':'7 tel';$('count').options[2].text=en?'8 strings':'8 tel';$('mode').options[0].text=en?'Automatic':'Otomatik';$('mode').options[1].text=en?'Manual':'Manuel';$('stringLabel').textContent=en?'Strings · Tap to hear acoustic guitar':'Teller · Kalından inceye';$('foot').textContent=en?'Free • Ad-free • Audio processed locally in your browser.':'Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.';micLabel();display()};
+$('lang').onchange=()=>{lang=$('lang').value;let en=lang==='en';document.documentElement.lang=lang;$('instrument').options[0].text=en?'Acoustic guitar':'Akustik gitar';$('instrument').options[1].text=en?'Bass guitar':'Bas gitar';$('instrument').options[2].text='Ukulele';$('count').options[0].text=en?'6 strings':'6 tel';$('count').options[1].text=en?'7 strings':'7 tel';$('count').options[2].text=en?'8 strings':'8 tel';$('mode').options[0].text=en?'Automatic':'Otomatik';$('mode').options[1].text=en?'Manual':'Manuel';$('stringLabel').textContent=en?'Strings · Tap to hear acoustic guitar':'Teller · Dokun ve sesi dinle';$('foot').textContent=en?'Free • Ad-free • Audio processed locally in your browser.':'Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.';micLabel();display()};
 controlLabels();
 draw();
 if(new URLSearchParams(location.search).get("lang")==="en"){$("lang").value="en";$("lang").onchange()}
