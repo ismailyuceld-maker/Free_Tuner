@@ -83,7 +83,7 @@ const presets={
  piano:['A4'],qanun:['C4'],ney:['D4'],sax:['C4','D4','E4','F4','G4','A4','B4'],trumpet:['C4','D4','E4','F4','G4','A4','B4'],flute:['C4','D4','E4','F4','G4','A4','B4'],clarinet:['C4','D4','E4','F4','G4','A4','B4'],
  drums:['C3','D3','G3'],darbuka:['C3','G3'],harp:['C4'],accordion:['C4']
 };
-function noteMidi(n){let m=/^([A-G])([sfb#]?)(-?\\d+)$/.exec(n);if(!m)return 69;return 12*(+m[3]+1)+({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]])+(m[2]==='s'||m[2]==='#'?1:m[2]==='b'?-1:0)}
+function noteMidi(n){let m=/^([A-G])([sfb#]?)(-?\d+)$/.exec(n);if(!m)return 69;return 12*(+m[3]+1)+({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]])+(m[2]==='s'||m[2]==='#'?1:m[2]==='b'?-1:0)}
 function notes(){const inst=$('instrument').value;
 if(presets[inst])return presets[inst];
 if(inst==='bass')return $('tuning').value==='drop'?['D1','A1','D2','G2']:['E1','A1','D2','G2'];
