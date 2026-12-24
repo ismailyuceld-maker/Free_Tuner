@@ -107,4 +107,70 @@ $('rail').style.scrollBehavior='smooth';
 const backBtn=document.createElement('button');backBtn.textContent='Geri';backBtn.className='studioBack';backBtn.onclick=()=>{if(!$('workspace').hidden&&currentArtist){currentArtist=null;artistList()}else if(!$('dashboard').hidden){return}else dashboard()};document.querySelector('header .controls').prepend(backBtn);
 if(profile){restoring=true;saved.done?dashboard():profilePage();restoring=false;history.replaceState({vt:saved.done?'dashboard':'onboard'},'',location.pathname+location.search)}
 window.addEventListener('popstate',e=>{restoring=true;try{if(e.state?.vt==='onboard')profilePage();else dashboard()}finally{restoring=false}});
+
+/* Artist library: entity IDs, biographies and group members */
+const artistEntityCache=new Map();
+const artistSeeds={'Duman':'Duman (band)','Metallica':'Metallica','Nirvana':'Nirvana (band)','maNga':'Manga (band)','Mor ve Ötesi':'Mor ve Ötesi','Queen':'Queen (band)','Muse':'Muse (band)','Slipknot':'Slipknot (band)','Pentagram':'Pentagram (Turkish band)'};
+const wd='https://www.wikidata.org/w/api.php?origin=*&format=json&';
+async function wdGet(params){let r=await fetch(wd+new URLSearchParams(params));if(!r.ok)throw Error('network');return r.json()}
+async function entity(id){if(!artistEntityCache.has(id)){let j=await wdGet({action:'wbgetentities',ids:id,props:'labels|descriptions|sitelinks|claims',languages:'tr|en'});let e=j.entities?.[id];if(!e||e.missing!==undefined)throw Error('missing');artistEntityCache.set(id,e)}return artistEntityCache.get(id)}
+function artistLabel(e){return e.labels?.[lang]?.value||e.labels?.en?.value||e.id}
+function artistIsGroup(e){return (e.claims?.P31||[]).some(c=>['Q215380','Q5741069','Q2088357','Q131186','Q16334295','Q13406554'].includes(c.mainsnak?.datavalue?.value?.id))}
+async function wikiBio(e){
+ let sl=e.sitelinks?.[lang+'wiki']||e.sitelinks?.enwiki||e.sitelinks?.trwiki;
+ if(!sl)return null;
+ let language=e.sitelinks?.[lang+'wiki']?lang:e.sitelinks?.enwiki?'en':'tr';
+ let r=await fetch('https://'+language+'.wikipedia.org/w/api.php?'+new URLSearchParams({origin:'*',action:'query',format:'json',redirects:'1',prop:'extracts|pageimages|info',explaintext:'1',exintro:'1',piprop:'thumbnail',pithumbsize:'800',inprop:'url',titles:sl.title}));
+ if(!r.ok)throw Error('network');let j=await r.json();let p=Object.values(j.query.pages)[0];return {text:p.extract||'',image:p.thumbnail?.source,url:p.fullurl,language};
+}
+function artistMessage(t,en){return lang==='tr'?t:en}
+async function resolveArtist(name){
+ if(artistLinks[name])return artistLinks[name];
+ let title=artistTitles[name]||name;
+ for(let language of ['en','tr']){
+ try{let j=await fetch('https://'+language+'.wikipedia.org/w/api.php?'+new URLSearchParams({origin:'*',action:'query',format:'json',redirects:'1',prop:'pageprops',titles:title})).then(r=>r.json());let p=Object.values(j.query.pages)[0];if(p.pageprops?.wikibase_item)return p.pageprops.wikibase_item}catch{}
+ }
+ return null;
+}
+function artistCard(id,name,description,open){
+ let b=document.createElement('button');b.className='tile';let im=document.createElement('img');im.alt='';im.hidden=true;let t=document.createElement('span');t.textContent=name;b.append(im,t);if(description){let s=document.createElement('small');s.textContent=description;b.append(s)}
+ b.onclick=()=>open(id,name);entity(id).then(e=>wikiBio(e)).then(p=>{if(p?.image){im.src=p.image;im.hidden=false}}).catch(()=>{});return b
+}
+async function openArtistId(id,name){
+ currentArtist=name;show('workspace');let w=$('workspace');w.replaceChildren();
+ let back=document.createElement('button');back.textContent=artistMessage('Sanatçılar','Artists');back.onclick=artistList;w.append(back);
+ let h=document.createElement('h1');h.textContent=name;w.append(h);
+ let body=document.createElement('div');body.className='bioContent';body.textContent=artistMessage('Biyografi yükleniyor…','Loading biography…');w.append(body);
+ try{
+ let e=await entity(id);if(!w.contains(body))return;h.textContent=artistLabel(e);
+ let p=null;try{p=await wikiBio(e)}catch{}
+ if(!w.contains(body))return;body.replaceChildren();
+ if(p?.image){let im=document.createElement('img');im.className='bioPhoto';im.src=p.image;im.alt=h.textContent;body.append(im)}
+ let para=document.createElement('p');para.textContent=p?.text||e.descriptions?.[lang]?.value||e.descriptions?.en?.value||artistMessage('Bu sanatçı için biyografi henüz bulunamadı.','No biography is available for this artist yet.');body.append(para);
+ if(p?.url){let a=document.createElement('a');a.href=p.url;a.target='_blank';a.rel='noopener';a.textContent=artistMessage('Kaynak: Wikipedia','Source: Wikipedia')+(p.language!==lang?' ('+p.language+')':'');body.append(a)}
+ let members=[...new Set((e.claims?.P527||[]).map(c=>c.mainsnak?.datavalue?.value?.id).filter(Boolean))];
+ // Some bands have only inverse membership statements.
+ if(artistIsGroup(e)){
+ try{let query='SELECT DISTINCT ?member WHERE { ?member wdt:P463 wd:'+id+' . ?member wdt:P31 wd:Q5 . } LIMIT 100';let r=await fetch('https://query.wikidata.org/sparql?'+new URLSearchParams({query,format:'json'}));if(r.ok){let j=await r.json();members.push(...(j.results?.bindings||[]).map(x=>x.member.value.split('/').pop()))}}catch{}
+ }
+ members=[...new Set(members)];if(!w.contains(body))return;
+ if(members.length){let title=document.createElement('h2');title.textContent=artistMessage('Grup üyeleri ve biyografileri','Band members and biographies');w.append(title);let grid=document.createElement('div');grid.className='tiles';w.append(grid);
+ for(let i=0;i<members.length;i+=20){let batch=members.slice(i,i+20);let j=await wdGet({action:'wbgetentities',ids:batch.join('|'),props:'labels|descriptions|claims',languages:'tr|en'});if(!w.contains(body))return;for(let m of batch){let me=j.entities?.[m];if(!me||!(me.claims?.P31||[]).some(c=>c.mainsnak?.datavalue?.value?.id==='Q5'))continue;grid.append(artistCard(m,artistLabel(me),me.descriptions?.[lang]?.value||'',openArtistId))}}
+ }
+ }catch{if(w.contains(body))body.textContent=artistMessage('Biyografi yüklenemedi. İnternet bağlantını kontrol et.','Could not load biography. Check your connection.')}
+}
+artistPage=async function(name){currentArtist=name;show('workspace');let w=$('workspace');w.replaceChildren();let p=document.createElement('p');p.textContent=artistMessage('Biyografi yükleniyor…','Loading biography…');w.append(p);try{let id=await resolveArtist(name);if(!w.contains(p))return;if(id){artistLinks[name]=id;return openArtistId(id,name)}p.textContent=artistMessage('Biyografi bulunamadı. Sanatçı aramasını kullanabilirsin.','Biography not found. Try artist search.');let b=document.createElement('button');b.textContent=artistMessage('Sanatçı ara','Search artists');b.onclick=artistList;w.append(b)}catch{p.textContent=artistMessage('Bağlantı hatası.','Connection error.')}};
+artistList=function(){
+ currentArtist=null;show('workspace');let w=$('workspace');w.replaceChildren();let h=document.createElement('h1');h.textContent=artistMessage('Sanatçılar ve gruplar','Artists and bands');w.append(h);
+ let form=document.createElement('form');form.className='row';let input=document.createElement('input');input.placeholder=artistMessage('Sanatçı veya grup ara','Search artists or bands');input.required=true;let btn=document.createElement('button');btn.className='primary';btn.textContent=artistMessage('Ara','Search');form.append(input,btn);w.append(form);
+ let grid=document.createElement('div');grid.className='tiles';w.append(grid);artists.forEach(a=>grid.append(photoTile(a,a,()=>artistPage(a))));
+ let seq=0;form.onsubmit=async ev=>{ev.preventDefault();let q=input.value.trim();if(!q)return;let n=++seq;grid.textContent=artistMessage('Yükleniyor…','Loading…');try{
+ let lists=await Promise.all(['tr','en'].map(language=>wdGet({action:'wbsearchentities',search:q,language,type:'item',limit:'50'})));
+ let ids=[...new Set(lists.flatMap(j=>(j.search||[]).map(x=>x.id)))];let found=[];
+ for(let i=0;i<ids.length;i+=25){let j=await wdGet({action:'wbgetentities',ids:ids.slice(i,i+25).join('|'),props:'labels|descriptions|claims|sitelinks',languages:'tr|en'});for(let id of ids.slice(i,i+25)){let e=j.entities?.[id];if(!e)continue;let desc=Object.values(e.descriptions||{}).map(x=>x.value).join(' ');let types=(e.claims?.P31||[]).map(c=>c.mainsnak?.datavalue?.value?.id);if(artistIsGroup(e)||types.includes('Q5')&&/musician|singer|rapper|composer|songwriter|guitarist|drummer|bassist|pianist|müzisyen|şarkıcı|rapçi|besteci|gitarist|davulcu|piyanist|sanatçı/i.test(desc))found.push(e)}}
+ if(n!==seq||!w.contains(grid))return;grid.replaceChildren();if(!found.length){grid.textContent=artistMessage('Sanatçı bulunamadı.','No artist found.');return}
+ found.forEach(e=>{let name=artistLabel(e);let b=artistCard(e.id,name,e.descriptions?.[lang]?.value||'',openArtistId);grid.append(b)});
+ }catch{if(n===seq)grid.textContent=artistMessage('Arama yüklenemedi.','Search failed.')}};
+};
+
 </script></html>
