@@ -1,0 +1,10 @@
+/* Shared Voltune lava ambience */
+body{isolation:isolate!important;position:relative!important;background:#141319!important;min-height:100vh}
+body::before,body::after{content:""!important;display:block!important;position:fixed!important;pointer-events:none!important;z-index:-1!important;inset:-20%!important;opacity:.85;filter:blur(32px);background-size:100% 100%!important;will-change:transform}
+body::before{background:radial-gradient(ellipse at 25% 30%,#9147c7 0%,#622b8f 20%,transparent 48%),radial-gradient(ellipse at 65% 80%,#7633a5,transparent 40%)!important;animation:voltPurple 9s ease-in-out infinite alternate!important}
+body::after{background:radial-gradient(ellipse at 76% 55%,#179c68 0%,#116747 18%,transparent 44%),radial-gradient(ellipse at 30% 85%,#238e63,transparent 36%)!important;animation:voltGreen 11s ease-in-out infinite alternate!important}
+@keyframes voltPurple{0%{transform:translate(-6%,-4%) scale(1) rotate(-9deg)}50%{transform:translate(7%,6%) scale(1.14) rotate(7deg)}100%{transform:translate(17%,-6%) scale(.97) rotate(15deg)}}
+@keyframes voltGreen{0%{transform:translate(5%,3%) scale(1) rotate(8deg)}50%{transform:translate(-7%,-7%) scale(1.12) rotate(-8deg)}100%{transform:translate(-17%,6%) scale(.98) rotate(-15deg)}}
+body>main,body>header,body>footer{position:relative;z-index:1}
+body>header{position:sticky}
+@media(prefers-reduced-motion:reduce){body::before,body::after{animation:none!important;will-change:auto}}
