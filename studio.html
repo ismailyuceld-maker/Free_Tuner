@@ -70,7 +70,7 @@ $('prev').onclick=()=>{idx=(idx+artists.length-1)%artists.length;slide();reset()
 let startX=0;$('hero').ontouchstart=e=>startX=e.touches[0].clientX;$('hero').ontouchend=e=>{let d=e.changedTouches[0].clientX-startX;if(Math.abs(d)>45)(d<0?$('next'):$('prev')).click()};
 function dashboard(){if(!saved.done){profilePage();return}show('dashboard');$('tiles').replaceChildren();tiles.forEach(([name,emoji,type])=>{let b=document.createElement('button');b.className='tile';let sp=document.createElement('span');sp.textContent=emoji+' '+name;b.append(sp);lookup(artists[tiles.findIndex(t=>t[0]===name)%artists.length],rs=>{if(rs[0]){let im=document.createElement('img');im.src=art(rs[0]);im.alt='';b.prepend(im)}});b.onclick=()=>type==='tuner'?location.href='tuner.html':type==='profile'?profilePage():type==='music'?music(''):workspace(name);$('tiles').append(b)});$('rail').replaceChildren();artists.forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>music(a);$('rail').append(b);lookup(a,rs=>{if(rs[0]){let im=document.createElement('img');im.src=art(rs[0]);im.alt=a+' albüm kapağı';b.prepend(im)}})});slide();reset()}
 function workspace(name){show('workspace');let w=$('workspace');w.replaceChildren();let h=document.createElement('h1');h.textContent=name;w.append(h);
-if(name==='Ayarlar'){const version=document.createElement('section');version.style.cssText='margin:18px 0;padding:16px;border:1px solid #ffffff30;border-radius:14px;background:#211a30';const vt=document.createElement('h2');vt.textContent=lang==='en'?'App version':'Uygulama sürümü';const vn=document.createElement('p');vn.textContent='Voltune v1.1.6';const note=document.createElement('p');note.textContent=lang==='en'?'Song favorites and Microsoft Store redirect fix.':'Şarkı favorileri ve Microsoft Store yönlendirmesi düzeltildi.';version.append(vt,vn,note);w.append(version);let b=document.createElement('button');b.textContent='Müzisyen profilini düzenle';b.onclick=profilePage;w.append(b);let out=document.createElement('button');out.textContent='Oturumu kapat';out.onclick=()=>{localStorage.removeItem('voltune-profile');location.href='index.html'};w.append(out);return}
+if(name==='Ayarlar'){const version=document.createElement('section');version.style.cssText='margin:18px 0;padding:16px;border:1px solid #ffffff30;border-radius:14px;background:#211a30';const vt=document.createElement('h2');vt.textContent=lang==='en'?'App version':'Uygulama sürümü';const vn=document.createElement('p');vn.textContent='Voltune v1.1.7';const note=document.createElement('p');note.textContent=lang==='en'?'Song favorites and Microsoft Store redirect fix.':'Şarkı favorileri ve Microsoft Store yönlendirmesi düzeltildi.';version.append(vt,vn,note);w.append(version);let b=document.createElement('button');b.textContent='Müzisyen profilini düzenle';b.onclick=profilePage;w.append(b);let out=document.createElement('button');out.textContent='Oturumu kapat';out.onclick=()=>{localStorage.removeItem('voltune-profile');location.href='index.html'};w.append(out);return}
 if(name==='Enstrümanlar'){
  const data=window.VoltuneInstrumentInfo||[];
  const en=lang==='en';let p=document.createElement('p');p.textContent=en?'Select an instrument to explore its features.':'Özelliklerini görmek için bir enstrüman seç.';w.append(p);
@@ -84,6 +84,7 @@ if(name==='Enstrümanlar'){
      let p=document.createElement('p');let strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));panel.append(p);
    }
    let play=document.createElement('button');play.textContent='▶ Sesi dinle';play.onclick=()=>previewInstrument(id,play);panel.append(play);
+   let solo=document.createElement('button');solo.textContent=en?'♫ Play solo':'♫ Solo dinle';solo.style.marginLeft='10px';solo.onclick=()=>playInstrumentSolo(id,solo);panel.append(solo);
    
    panel.scrollIntoView({behavior:'smooth',block:'nearest'});
  }));});w.append(panel);return}
@@ -534,6 +535,41 @@ async function electricDemo(ctx,active){
   src.onended=()=>{src.disconnect();g.disconnect();if(i===notes.length-1)close()};
  });
  return {stop(){nodes.forEach(n=>{try{n.stop()}catch{}});close()},disconnect:close};
+}
+// Original solo phrases, played using the instrument's recorded samples.
+async function playInstrumentSolo(inst,button){
+ stopPreview();const seq=previewSeq,original=lang==='en'?'♫ Play solo':'♫ Solo dinle';
+ button.disabled=true;button.textContent=lang==='en'?'Loading…':'Yükleniyor…';
+ try{
+  ctx??=new AudioContext();await ctx.resume();
+  const active=()=>seq===previewSeq;
+  let demo;
+  if(inst==='drums') demo=await drumDemo(ctx,active);
+  else {
+   const roots={bass:40,doublebass:40,cello:48,viola:55,violin:62,flute:72,ney:67,sax:60,trumpet:60,clarinet:62,ukulele:60,mandolin:62,banjo:55,baglama:57,oud:55,qanun:60,harp:60,accordion:60,darbuka:48};
+   const root=roots[inst]??64;
+   const steps=[0,3,5,7,5,3,0,-2,0,3,5,8,7,5,3,0];
+   const beats=[0,.5,1,1.75,2.5,3,3.5,4,4.75,5.25,5.75,6.5,7.25,8,8.5,9];
+   const samples=await Promise.all(steps.map(n=>window.VoltuneRecorded.get(ctx,inst,440*2**((root+n-69)/12))));
+   if(!active())return;if(samples.some(x=>!x))throw Error('Sample unavailable');
+   const bus=ctx.createGain();bus.gain.value=.3;bus.connect(ctx.destination);
+   const nodes=[],start=ctx.currentTime+.06,beat=60/105;let closed=false;
+   const close=()=>{if(!closed){closed=true;bus.disconnect()}};
+   samples.forEach((sample,i)=>{
+    const src=ctx.createBufferSource(),g=ctx.createGain(),t=start+beats[i]*beat;
+    const duration=i===steps.length-1?1.2:Math.max(.18,(beats[i+1]-beats[i])*beat*.92);
+    src.buffer=sample.buffer;src.playbackRate.value=sample.rate;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.01);
+    g.gain.setValueAtTime(1,t+duration-.06);g.gain.linearRampToValueAtTime(0,t+duration);
+    src.connect(g).connect(bus);src.start(t);src.stop(t+duration+.01);nodes.push(src);
+    src.onended=()=>{src.disconnect();g.disconnect();if(i===steps.length-1)close()};
+   });
+   demo={stop(){nodes.forEach(n=>{try{n.stop()}catch{}});close()},disconnect:close};
+  }
+  if(!active()||!demo)return;
+  previewSource=demo;button.textContent=original;
+ }catch{if(seq===previewSeq)button.textContent=lang==='en'?'Sound unavailable · retry':'Ses yüklenemedi · tekrar dene'}
+ finally{button.disabled=false;if(seq!==previewSeq)button.textContent=original}
 }
 async function previewInstrument(inst,button){
  stopPreview();const seq=previewSeq;button.disabled=true;const original=button.textContent;button.textContent=lang==='en'?'Loading…':'Yükleniyor…';
