@@ -392,7 +392,11 @@ artistList=function(){
  let ids=[...new Set(lists.flatMap(j=>(j.search||[]).map(x=>x.id)))];let found=[];
  for(let i=0;i<ids.length;i+=25){let j=await wdGet({action:'wbgetentities',ids:ids.slice(i,i+25).join('|'),props:'labels|descriptions|claims|sitelinks',languages:'tr|en'});for(let id of ids.slice(i,i+25)){let e=j.entities?.[id];if(!e)continue;let desc=Object.values(e.descriptions||{}).map(x=>x.value).join(' ');let types=(e.claims?.P31||[]).map(c=>c.mainsnak?.datavalue?.value?.id);if(artistIsGroup(e)||types.includes('Q5')&&/musician|singer|rapper|composer|songwriter|guitarist|drummer|bassist|pianist|müzisyen|şarkıcı|rapçi|besteci|gitarist|davulcu|piyanist|sanatçı/i.test(desc))found.push(e)}}
  if(n!==seq||!w.contains(grid))return;grid.replaceChildren();if(!found.length){grid.textContent=artistMessage('Sanatçı bulunamadı.','No artist found.');return}
- found.forEach(e=>{let name=artistLabel(e);let b=artistCard(e.id,name,e.descriptions?.[lang]?.value||'',openArtistId);grid.append(b)});
+ const norm=v=>String(v||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+ const exact=found.filter(e=>Object.values(e.labels||{}).some(l=>norm(l.value)===norm(q)));
+ const matches=exact.length?exact:found.filter(e=>Object.values(e.labels||{}).some(l=>norm(l.value).includes(norm(q))));
+ if(!matches.length){grid.textContent=artistMessage('Bu isimle sanatçı veya grup bulunamadı.','No matching artist or band.');return}
+ matches.forEach(e=>{let name=artistLabel(e);let b=artistCard(e.id,name,e.descriptions?.[lang]?.value||'',openArtistId);grid.append(b)});
  }catch{if(n===seq)grid.textContent=artistMessage('Arama yüklenemedi.','Search failed.')}};
 };
 
@@ -478,7 +482,12 @@ const previousShow=show;show=function(id){stopPreview();previousShow(id)};
    const params=new URLSearchParams({query:q,fmt:'json',limit:'20'});
    const r=await fetch('https://musicbrainz.org/ws/2/recording/?'+params,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('HTTP '+r.status);
    const data=await r.json();if(n!==seq||!out.isConnected)return;
-   const records=Array.isArray(data.recordings)?data.recordings:[];
+   const all=Array.isArray(data.recordings)?data.recordings:[];
+   const norm=v=>String(v||'').toLowerCase().trim();
+   const artistName=t=>(t['artist-credit']||[]).map(a=>a.name||a.artist?.name||'').join(' ');
+   const exactArtist=all.filter(t=>norm(artistName(t))===norm(q));
+   const exactTitle=all.filter(t=>norm(t.title)===norm(q));
+   const records=exactArtist.length?exactArtist:exactTitle.length?exactTitle:all;
    status.textContent=records.length?'Şarkı sonuçları · Tab için Songsterr’da ara.':'Sonuç bulunamadı.';
    for(const t of records){
     const artist=(t['artist-credit']||[]).map(a=>(a.name||a.artist?.name||'')+(a.joinphrase||'')).join('');
