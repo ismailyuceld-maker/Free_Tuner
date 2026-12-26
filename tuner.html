@@ -39,7 +39,7 @@ body:after{background:radial-gradient(ellipse 26% 35% at 78% 56%,#168d5d 0%,#116
 @keyframes lavaGreen{0%{transform:translate(3%,0) scale(1) rotate(7deg)}50%{transform:translate(-8%,-9%) scale(1.13) rotate(-6deg)}100%{transform:translate(-17%,6%) scale(.96) rotate(-14deg)}}
 @media(prefers-reduced-motion:reduce){body:before,body:after{animation:none!important;will-change:auto}}
 </style>
-<link rel="stylesheet" href="ambience.css?v=1"><main><h1>VOLTUNE</h1><section><div class="screen"><canvas id="wave" width="600" height="60"></canvas>
+<link rel="stylesheet" href="ambience.css?v=2"><main><h1>VOLTUNE</h1><section><div class="screen"><canvas id="wave" width="600" height="60"></canvas>
 <svg viewBox="0 0 300 150" aria-label="Akort ibresi"><path d="M30 125 A120 120 0 0 1 270 125" fill="none" stroke="#383541" stroke-width="13"/><path d="M139 5.5 A120 120 0 0 1 161 5.5" fill="none" stroke="#62ed91" stroke-width="13"/><g id="ticks"></g><path id="needle" d="M150 125 L150 25" stroke="#f1e9ff" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="125" r="7" fill="#bdb4ce"/><text x="20" y="145" fill="#aaa" font-size="10">LOW</text><text x="255" y="145" fill="#aaa" font-size="10">HIGH</text></svg>
 <div class="note" id="note">B1</div><div class="muted" id="hz"></div><div id="status">Hazır</div></div>
 <div class="row"><select id="lang" aria-label="Dil"><option value="tr">Türkçe</option><option value="en">English</option></select><select id="instrument" aria-label="Enstrüman"><option value="chromatic">Kromatik — tüm enstrümanlar</option><option value="guitar">Akustik gitar</option><option value="electric">Elektro gitar</option><option value="classical">Klasik gitar</option><option value="bass">Bas gitar</option><option value="ukulele">Ukulele</option><option value="violin">Keman</option><option value="viola">Viyola</option><option value="cello">Çello</option><option value="doublebass">Kontrbas</option><option value="baglama">Bağlama (uzun sap)</option><option value="oud">Ud</option><option value="mandolin">Mandolin</option><option value="banjo">Banjo</option><option value="piano">Piyano</option><option value="qanun">Kanun</option><option value="ney">Ney</option><option value="sax">Saksafon (alto Mib)</option><option value="trumpet">Trompet (Sib)</option><option value="flute">Flüt</option><option value="clarinet">Klarnet (Sib)</option><option value="drums">Bateri</option><option value="darbuka">Darbuka</option><option value="harp">Arp</option><option value="accordion">Akordeon</option></select><select id="count" aria-label="Tel sayısı"><option value="6">6 tel</option><option value="7" selected>7 tel</option><option value="8">8 tel</option></select><select id="tuning" aria-label="Akort"><option value="standard">Standard</option><option value="drop">Drop</option></select><select id="mode"><option value="auto">Otomatik</option><option value="manual">Manuel</option></select></div>
@@ -405,8 +405,12 @@ function trackPitch(f){
   return true;
 }
 $('mode').onchange=resetTracking;
+let lastAnalysis=0;
 function listen(){
   if(!live)return;
+  const now=performance.now();
+  if(document.hidden || now-lastAnalysis<100){raf=requestAnimationFrame(listen);return;}
+  lastAnalysis=now;
   const buf=new Float32Array(analyser.fftSize);
   analyser.getFloatTimeDomainData(buf);
   const c=$('wave'),g=c.getContext('2d');
