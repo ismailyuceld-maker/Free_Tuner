@@ -497,7 +497,7 @@ async function openWikiMember(item){
  }catch{p.textContent=artistMessage('Biyografi yüklenemedi.','Could not load biography.')}
 }
 $('libraryOpen').onclick=()=>location.href='library.html';
-</script><script src="recorded-instruments.js?v=5"></script><script>
+</script><script src="recorded-instruments.js?v=6"></script><script>
 let previewSource=null,previewGain=null,previewSeq=0;
 function stopPreview(){previewSeq++;if(previewSource){try{previewSource.stop()}catch{} previewSource.disconnect();previewSource=null}if(previewGain){previewGain.disconnect();previewGain=null}}
 // Acoustic Pearl Master Studio samples by enoe, CC BY 3.0.
@@ -520,15 +520,15 @@ async function drumDemo(ctx,active){
  const last=nodes[nodes.length-1];last.onended=()=>{last.disconnect();close()};
  return {stop(){nodes.forEach(n=>{try{n.stop()}catch{}});close()},disconnect:close};
 }
-// Electric guitar phrase arranged from recorded clean-guitar samples.
+// Electric guitar phrase using recorded distorted guitar samples.
 async function electricDemo(ctx,active,single=false){
  const notes=single?[64]:[64,67,69,71,69,67,64,62,64,67,69,72,71,69,67,64];
  const beats=[0,.5,1,1.75,2.5,3,3.5,4,4.75,5.25,5.75,6.5,7.25,8,8.5,9];
  const samples=await Promise.all(notes.map(n=>window.VoltuneRecorded.get(ctx,'electric',440*Math.pow(2,(n-69)/12))));
  if(!active())return null;
- const bus=ctx.createGain();bus.gain.value=.18;
+ const bus=ctx.createGain();bus.gain.value=.65;
  const drive=ctx.createWaveShaper(),cab=ctx.createBiquadFilter(),lim=ctx.createDynamicsCompressor();
- const curve=new Float32Array(4096);for(let i=0;i<curve.length;i++){const x=2*i/(curve.length-1)-1;curve[i]=Math.tanh(24*x)/Math.tanh(24)}
+ const curve=new Float32Array(4096);for(let i=0;i<curve.length;i++){const x=2*i/(curve.length-1)-1;curve[i]=Math.tanh(3*x)/Math.tanh(3)}
  drive.curve=curve;drive.oversample='4x';cab.type='lowpass';cab.frequency.value=4200;cab.Q.value=.8;lim.threshold.value=-18;lim.ratio.value=5;
  bus.connect(drive).connect(cab).connect(lim).connect(ctx.destination);
  const nodes=[],start=ctx.currentTime+.05,beat=60/105;
@@ -602,4 +602,4 @@ async function previewInstrument(inst,button){
  finally{button.disabled=false}
 }
 const previousShow=show;show=function(id){stopPreview();stopSongPlayback();previousShow(id)};
-</script><script src="instrument-info.js?v=2"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=1"></script></html>
+</script><script src="instrument-info.js?v=2"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=3"></script></html>
