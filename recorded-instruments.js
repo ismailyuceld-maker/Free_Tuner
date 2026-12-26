@@ -27,7 +27,22 @@ window.VoltuneRecorded=(()=>{
   return loads.get(name);
  }
  const labels=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+ // Philharmonia Orchestra mandolin recordings (CC BY-SA 3.0).
+ // https://github.com/skratchdot/philharmonia-samples
+ const mandolinNotes=[['G3',55],['Gs3',56],['A3',57],['As3',58],['B3',59],['C4',60],['Cs4',61],['D4',62],['Ds4',63],['E4',64],['F4',65],['Fs4',66],['G4',67],['Gs4',68],['A4',69],['As4',70],['B4',71],['C5',72],['Cs5',73],['D5',74],['Ds5',75],['E5',76],['F5',77],['Fs5',78],['G5',79],['Gs5',80],['A5',81]];
+ const mandolinCache=new Map();
+ async function mandolin(ctx,hz){
+  const midi=69+12*Math.log2(hz/440);
+  const [name,n]=mandolinNotes.reduce((a,b)=>Math.abs(b[1]-midi)<Math.abs(a[1]-midi)?b:a);
+  if(!mandolinCache.has(name)){
+   const url='https://raw.githubusercontent.com/skratchdot/philharmonia-samples/master/audio/mandolin/mandolin_'+name+'_very-long_piano_normal.mp3';
+   const p=(async()=>{const r=await fetch(url);if(!r.ok)throw Error('Mandolin sample unavailable');return ctx.decodeAudioData(await r.arrayBuffer())})();
+   mandolinCache.set(name,p);p.catch(()=>mandolinCache.delete(name));
+  }
+  return {buffer:await mandolinCache.get(name),rate:2**((midi-n)/12)};
+ }
  async function get(ctx,inst,hz){
+  if(inst==='mandolin')return mandolin(ctx,hz);
   if(inst==='darbuka')return percussion(ctx,0);
   const name=names[inst];if(!name)return null;
   const data=await load(name), target=69+12*Math.log2(hz/440);
