@@ -71,7 +71,7 @@ body:after{background:radial-gradient(ellipse 26% 35% at 78% 56%,#168d5d 0%,#116
 <div id="transport"><button id="play">▶ Referans çal</button><button id="stop">■ Durdur</button></div>
 <p class="muted" id="hint"></p>
 </section><footer id="foot">Ücretsiz • Reklamsız • Mikrofon yalnızca tarayıcıda işlenir.</footer></main>
-<script src="recorded-instruments.js?v=1"></script>
+<script src="recorded-instruments.js?v=3"></script>
 <script>
 const $=id=>document.getElementById(id);
 const midi={E1:28,Fs1:30,A1:33,B1:35,D2:38,E2:40,A2:45,D3:50,G3:55,B3:59,E4:64};
@@ -101,7 +101,7 @@ if($('instrument').value==='chromatic'){
  pick.value=sel;pick.onchange=()=>{resetTracking();sel=+pick.value;p=0;stopTone();draw();playTone(false)};$('strings').append(pick);display();return;
 }
 arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{resetTracking();sel=i;p=0;stopTone();draw();playTone(false)};$('strings').append(b)});display()}
-function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';syncControls();$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(tone)tone.playbackRate.setTargetAtTime(freq()/baseHz,ctx.currentTime,.012)}
+function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';syncControls();$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(tone)tone.playbackRate.setTargetAtTime((tone.datasetRate||1)*freq()/baseHz,ctx.currentTime,.012)}
 for(let i=-6;i<=6;i++){let t=i*Math.PI/12;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1:150+113*Math.sin(t),y1:125-113*Math.cos(t),x2:150+101*Math.sin(t),y2:125-101*Math.cos(t),stroke:'#bbb','stroke-width':2}))l.setAttribute(k,v);$('ticks').append(l)}
 function audio(){ctx=ctx||new AudioContext();return ctx.resume()}
 // Render one pluck at a fixed rate. Web Audio resamples it for the output device.
@@ -213,7 +213,7 @@ async function playTone(loop=true){
     } catch(e){ console.warn('Recording unavailable',e); }
     if(request!==playRequest)return;
     tone=ctx.createBufferSource();
-    if(sample){tone.buffer=sample.buffer;tone.playbackRate.value=sample.rate;}
+    if(sample){tone.buffer=sample.buffer;tone.datasetRate=sample.rate;tone.playbackRate.value=sample.rate;}
     else {const rate=44100,samples=instrumentPluck(baseHz,rate);
       const buffer=ctx.createBuffer(1,samples.length,rate);
       buffer.copyToChannel(samples,0);tone.buffer=buffer;}
