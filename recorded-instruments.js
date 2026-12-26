@@ -10,7 +10,7 @@ window.VoltuneRecorded=(()=>{
  async function percussion(ctx,index=0){
   const file=percussionFiles[index]||percussionFiles[0];
   if(!percussionCache.has(file)){
-   const url='https://raw.githubusercontent.com/freepats/world-percussion/master/samples/Darbuka/'+file+'.flac';
+   const url='https://raw.githubusercontent.com/freepats/world-percussion/main/samples/Darbuka/'+file+'.flac';
    const p=(async()=>{const r=await fetch(url);if(!r.ok)throw Error('Darbuka sample unavailable');return ctx.decodeAudioData(await r.arrayBuffer())})();
    percussionCache.set(file,p);p.catch(()=>percussionCache.delete(file));
   }
@@ -35,7 +35,7 @@ window.VoltuneRecorded=(()=>{
   const midi=69+12*Math.log2(hz/440);
   const [name,n]=mandolinNotes.reduce((a,b)=>Math.abs(b[1]-midi)<Math.abs(a[1]-midi)?b:a);
   if(!mandolinCache.has(name)){
-   const url='https://raw.githubusercontent.com/skratchdot/philharmonia-samples/master/audio/mandolin/mandolin_'+name+'_very-long_piano_normal.mp3';
+   const url='https://raw.githubusercontent.com/skratchdot/philharmonia-samples/gh-pages/audio/mandolin/mandolin_'+name+'_very-long_piano_normal.mp3';
    const p=(async()=>{const r=await fetch(url);if(!r.ok)throw Error('Mandolin sample unavailable');return ctx.decodeAudioData(await r.arrayBuffer())})();
    mandolinCache.set(name,p);p.catch(()=>mandolinCache.delete(name));
   }
