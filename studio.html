@@ -462,4 +462,43 @@ async function previewInstrument(inst,button){
  finally{button.disabled=false}
 }
 const previousShow=show;show=function(id){stopPreview();previousShow(id)};
-</script><script src="instrument-info.js?v=2"></script><script src="spotify-connect.js?v=1"></script></html>
+</script><script src="instrument-info.js?v=2"></script><script src="spotify-connect.js?v=1"></script><script>
+// Reliable catalog navigation even if the Songsterr proxy is unavailable.
+(function(){
+ const link=(label,url)=>{const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='primary';a.style.cssText='display:inline-block;padding:10px 14px;margin:5px;border-radius:10px';return a};
+ const searchLinks=(q)=>{const row=document.createElement('div');row.className='row';row.append(link('Songsterr’da tab ara ↗','https://www.songsterr.com/?pattern='+encodeURIComponent(q)),link('Spotify’da şarkı ara ↗','https://open.spotify.com/search/'+encodeURIComponent(q)));return row};
+ let seq=0;
+ window.results=async function(term){
+  const out=document.getElementById('results'),area=document.getElementById('tabarea');if(!out)return;
+  const n=++seq,q=String(term||'').trim();out.replaceChildren();if(area)area.replaceChildren();
+  if(!q){out.textContent='Şarkı veya sanatçı adı yaz.';return}
+  out.append(searchLinks(q));const status=document.createElement('p');status.textContent='Songsterr kataloğu aranıyor…';out.append(status);
+  const params=new URLSearchParams({pattern:q,size:'30'});const inst=document.getElementById('songInst')?.value,diff=document.getElementById('songDiff')?.value;if(inst)params.set('inst',inst);if(diff)params.set('difficulty',diff);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  try{
+   const r=await fetch('https://voltune-api.ismailyuceld.workers.dev/search?'+params,{signal:controller.signal});
+   if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();
+   if(n!==seq||!out.isConnected)return;
+   const records=Array.isArray(data.records)?data.records:[];
+   status.textContent=records.length?'Songsterr sonuçları':'Sonuç bulunamadı. Yukarıdaki bağlantıdan doğrudan arayabilirsin.';
+   for(const t of records){
+    if(!t||!t.songId)continue;
+    const card=document.createElement('div');card.className='track';card.style.cssText='display:block;padding:16px;margin:12px 0;border:1px solid #ffffff30;border-radius:16px;background:#211a30';
+    const h=document.createElement('h2');h.textContent=t.title||'Şarkı';const p=document.createElement('p');p.textContent=t.artist||'';card.append(h,p);
+    const row=document.createElement('div');row.className='row';
+    const query=[t.artist,t.title].filter(Boolean).join(' ');
+    const tracks=Array.isArray(t.tracks)?t.tracks:[];
+    if(t.hasPlayer&&tracks.length){
+     const sel=document.createElement('select');sel.setAttribute('aria-label','Enstrüman partisi');
+     tracks.forEach((tr,i)=>sel.add(new Option((tr.name||tr.instrument||'Parti')+' · '+(tr.instrument||''),String(i))));
+     sel.value=String(t.defaultTrack??0);row.append(sel);
+     const b=document.createElement('button');b.className='primary';b.textContent='Tabı aç ↗';b.onclick=()=>window.open(songUrl(t,Number(sel.value)),'_blank','noopener,noreferrer');row.append(b);
+    }else row.append(link('Tabı aç ↗',songUrl(t,null)));
+    if(t.hasChords)row.append(link('Akorları aç ↗',songUrl(t,'chords')));
+    row.append(link('Spotify’da aç ↗','https://open.spotify.com/search/'+encodeURIComponent(query)));card.append(row);out.append(card);
+   }
+  }catch(e){if(n!==seq||!out.isConnected)return;status.textContent='Songsterr katalog bağlantısı şu anda çalışmıyor. Yukarıdaki bağlantılardan aramaya devam edebilirsin.';const b=document.createElement('button');b.textContent='Tekrar dene';b.onclick=()=>window.results(q);out.append(b)}
+  finally{clearTimeout(timer)}
+ };
+})();
+</script></html>
