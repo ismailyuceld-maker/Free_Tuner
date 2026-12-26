@@ -91,10 +91,40 @@ if(name==='Metronom'){w.innerHTML+='<label>Tempo (BPM)</label><input id="bpm" ty
 let stopBeat=()=>{};const originalShow=show;show=function(id){stopBeat();originalShow(id)};
 let ctx;function clickSound(){ctx??=new AudioContext();ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=950;g.gain.setValueAtTime(.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.06);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.07)}
 let player=new Audio();
-function music(term){show('workspace');let w=$('workspace');w.innerHTML='<h1>Şarkılar ve sanatçılar</h1><div class="row"><input id="search" placeholder="Şarkı veya sanatçı ara"><button id="find" class="primary">Ara</button></div><div class="row"><select id="inst"></select><button id="metro">Metronom</button></div><p class="muted">Songsterr katalog araması · Tab ve akorlar Songsterr üzerinde açılır.</p><div id="results"></div><div id="tabarea"></div>';instruments.forEach(v=>$('inst').add(new Option(v,v)));$('inst').value=saved.main||instruments[0];$('metro').onclick=()=>{let area=$('tabarea');area.innerHTML='<h2>Metronom</h2><label>BPM</label><input id="inlineBpm" type="number" min="30" max="300" value="100"><button id="inlineBeat">Başlat</button>';let running=false,handle;stopBeat=()=>{clearInterval(handle);running=false};$('inlineBeat').onclick=()=>{if(running){stopBeat();$('inlineBeat').textContent='Başlat';return}running=true;$('inlineBeat').textContent='Durdur';let tick=()=>clickSound();tick();handle=setInterval(tick,60000/Math.max(30,Math.min(300,+$('inlineBpm').value||100)))}};let filters=document.createElement('div');filters.className='row';let si=document.createElement('select');si.id='songInst';[['','Tüm enstrümanlar'],['guitar','Gitar'],['bass','Bas gitar'],['drums','Davul']].forEach(([v,l])=>si.add(new Option(l,v)));let sd=document.createElement('select');sd.id='songDiff';[['','Tüm zorluklar'],['0','Kolay'],['1','Orta'],['2','Zor']].forEach(([v,l])=>sd.add(new Option(l,v)));filters.append(si,sd);$('results').before(filters);si.onchange=sd.onchange=()=>results($('search').value);$('search').value=term;$('find').onclick=()=>results($('search').value);$('search').onkeydown=e=>{if(e.key==='Enter')$('find').click()};results(term||'rock')}
+function music(term){show('workspace');let w=$('workspace');w.innerHTML='<h1>Şarkılar ve sanatçılar</h1><div class="row"><input id="search" placeholder="Şarkı veya sanatçı ara"><button id="find" class="primary">Ara</button></div><div class="row"><select id="inst"></select><button id="metro">Metronom</button></div><p class="muted">Songsterr katalog araması · Tab ve akorlar Songsterr üzerinde açılır.</p><div id="results"></div><div id="tabarea"></div>';instruments.forEach(v=>$('inst').add(new Option(v,v)));$('inst').value=saved.main||instruments[0];$('metro').onclick=()=>{let area=$('tabarea');area.innerHTML='<h2>Metronom</h2><label>BPM</label><input id="inlineBpm" type="number" min="30" max="300" value="100"><button id="inlineBeat">Başlat</button>';let running=false,handle;stopBeat=()=>{clearInterval(handle);running=false};$('inlineBeat').onclick=()=>{if(running){stopBeat();$('inlineBeat').textContent='Başlat';return}running=true;$('inlineBeat').textContent='Durdur';let tick=()=>clickSound();tick();handle=setInterval(tick,60000/Math.max(30,Math.min(300,+$('inlineBpm').value||100)))}};let filters=document.createElement('div');filters.className='row';let si=document.createElement('select');si.id='songInst';[['','Tüm enstrümanlar'],['guitar','Gitar'],['bass','Bas gitar'],['drums','Davul']].forEach(([v,l])=>si.add(new Option(l,v)));let sd=document.createElement('select');sd.id='songDiff';[['','Tüm zorluklar'],['0','Kolay'],['1','Orta'],['2','Zor']].forEach(([v,l])=>sd.add(new Option(l,v)));filters.append(si,sd);let favButton=document.createElement('button');favButton.textContent='☆ Favori şarkılarım';favButton.onclick=showSongFavorites;filters.append(favButton);$('results').before(filters);si.onchange=sd.onchange=()=>results($('search').value);$('search').value=term;$('find').onclick=()=>results($('search').value);$('search').onkeydown=e=>{if(e.key==='Enter')$('find').click()};results(term||'rock')}
 let songSearchSeq=0;
 function songSlug(v){return String(v).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s/]+/g,'-').replace(/[^a-z0-9_-]/g,'').replace(/-+/g,'-').replace(/^-|-$/g,'').replace(/^the-/,'')}
 function songUrl(t,idx){let base='https://www.songsterr.com/a/wsa/'+songSlug(t.artist+' '+t.title);if(idx==='chords')return base+'-chords-s'+t.songId;return base+'-tab-s'+t.songId+(idx==null?'':'t'+idx+(t.revisionId!=null?'/r'+t.revisionId:''))}
+// Favorites are stored locally in this browser.
+const favoriteKey='voltune-song-favorites-v1';
+function getFavorites(){try{return JSON.parse(localStorage.getItem(favoriteKey)||'{}')||{}}catch{return {}}}
+function saveFavorite(t,button){
+ const fav=getFavorites(),key=String(t.trackId||((t.artistName||'')+'|'+(t.trackName||'')));
+ const update=()=>{const on=!!getFavorites()[key];button.textContent=on?'★':'☆';button.classList.toggle('is-favorite',on);button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',on?'Favorilerden çıkar':'Favorilere ekle');};
+ button.className='song-favorite';button.type='button';update();
+ button.onclick=()=>{const f=getFavorites();if(f[key])delete f[key];else f[key]={trackId:t.trackId,trackName:t.trackName,artistName:t.artistName,artworkUrl100:t.artworkUrl100,previewUrl:t.previewUrl};
+ try{localStorage.setItem(favoriteKey,JSON.stringify(f))}catch{button.title='Favori kaydedilemedi';return}
+ update();button.classList.remove('favorite-flash');void button.offsetWidth;button.classList.add('favorite-flash');setTimeout(()=>button.classList.remove('favorite-flash'),650);
+ };
+}
+function showSongFavorites(){
+ const out=$('results');if(!out)return;out.replaceChildren();const area=$('tabarea');if(area)area.replaceChildren();
+ const h=document.createElement('h2');h.textContent='⭐ Favori şarkılarım';out.append(h);
+ const list=Object.values(getFavorites());if(!list.length){const p=document.createElement('p');p.textContent='Henüz favori şarkın yok. Arama sonuçlarındaki yıldıza dokun.';out.append(p);return}
+ for(const t of list){const card=document.createElement('div');card.className='track';card.style.cssText='display:flex;align-items:center;gap:12px;padding:14px;margin:10px 0;border:1px solid #ffffff30;border-radius:14px';
+ if(t.artworkUrl100){const img=document.createElement('img');img.src=t.artworkUrl100;img.alt='Albüm kapağı';img.style.cssText='width:64px;height:64px;object-fit:cover;border-radius:8px';card.append(img)}
+ const info=document.createElement('div');info.style.flex='1';const title=document.createElement('strong');title.textContent=t.trackName;const artist=document.createElement('p');artist.textContent=t.artistName;info.append(title,artist);card.append(info);
+ const star=document.createElement('button');saveFavorite(t,star);const toggle=star.onclick;star.onclick=e=>{toggle(e);showSongFavorites()};card.append(star);out.append(card);
+ const a=document.createElement('a');a.href='https://www.songsterr.com/?pattern='+encodeURIComponent(t.artistName+' '+t.trackName);a.target='_blank';a.rel='noopener';a.textContent='Songsterr’da tab ara ↗';out.append(a);
+ }
+}
+(function(){const style=document.createElement('style');style.textContent=`
+.song-favorite{margin-left:auto;flex-shrink:0;border:1px solid #ffffff38;border-radius:50%;width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;background:#30263e;color:#d8cde5;font-size:30px;cursor:pointer;line-height:1;transition:color .2s,box-shadow .2s,transform .2s}
+.song-favorite.is-favorite{color:#ffd43b;border-color:#ffd43b;box-shadow:0 0 14px #ffcf4d70}
+.song-favorite.favorite-flash.is-favorite{animation:voltuneStarGlow .6s ease-out}
+@keyframes voltuneStarGlow{0%{transform:scale(.8);box-shadow:0 0 0 0 #ffdc60aa}45%{transform:scale(1.22);box-shadow:0 0 22px 8px #ffdb6780}100%{transform:scale(1);box-shadow:0 0 14px #ffcf4d70}}
+@media(prefers-reduced-motion:reduce){.song-favorite{animation:none!important;transition:none!important}}
+`;document.head.append(style)})();
 async function results(term){
  const out=$('results'),area=$('tabarea');if(!out)return;
  const seq=++songSearchSeq,q=String(term||'').trim();out.replaceChildren();if(area)area.replaceChildren();
@@ -118,7 +148,7 @@ async function results(term){
    const card=document.createElement('div');card.className='track';card.style.cssText='display:block;padding:16px;margin:12px 0;border:1px solid #ffffff30;border-radius:16px;background:#211a30';
    const top=document.createElement('div');top.style.cssText='display:flex;gap:16px;align-items:center;flex-wrap:wrap';
    if(t.artworkUrl100){const img=document.createElement('img');img.src=t.artworkUrl100;img.alt=t.collectionName||'Albüm kapağı';img.style.cssText='width:100px;height:100px;object-fit:cover;border-radius:10px';img.onerror=()=>img.remove();top.append(img)}
-   const info=document.createElement('div'),h=document.createElement('h2'),p=document.createElement('p');h.textContent=t.trackName;p.textContent=t.artistName;info.append(h,p);top.append(info);card.append(top);
+   const info=document.createElement('div'),h=document.createElement('h2'),p=document.createElement('p');h.textContent=t.trackName;p.textContent=t.artistName;info.append(h,p);top.append(info);const star=document.createElement('button');saveFavorite(t,star);top.append(star);card.append(top);
    if(t.previewUrl){const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=t.previewUrl;card.append(audio)}
    card.append(links(t.artistName+' '+t.trackName));out.append(card);
   }
