@@ -467,34 +467,37 @@ async function previewInstrument(inst,button){
 }
 const previousShow=show;show=function(id){stopPreview();previousShow(id)};
 </script><script src="instrument-info.js?v=2"></script><script src="spotify-connect.js?v=1"></script><script>
-// Music metadata search; tab availability is checked on Songsterr.
+// Search music metadata via Apple's public iTunes Search API (JSONP).
 (function(){
- let seq=0,last=0;
+ let seq=0;
+ function search(q){return new Promise((resolve,reject)=>{
+  const cb='voltuneMusic_'+Date.now()+'_'+Math.floor(Math.random()*1000000),script=document.createElement('script');
+  let timer;const clean=()=>{clearTimeout(timer);script.remove();delete window[cb]};
+  window[cb]=data=>{clean();resolve(data.results||[])};
+  script.onerror=()=>{clean();reject(Error('Network error'))};
+  script.src='https://itunes.apple.com/search?'+new URLSearchParams({term:q,entity:'song',limit:'100',country:'TR',callback:cb});
+  timer=setTimeout(()=>{clean();reject(Error('Timeout'))},12000);document.head.append(script);
+ })}
  const link=(label,url)=>{const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='primary';a.style.cssText='display:inline-block;padding:10px 14px;margin:5px;border-radius:10px';return a};
  const links=q=>{const row=document.createElement('div');row.className='row';row.append(link('Songsterr’da tab ara ↗','https://www.songsterr.com/?pattern='+encodeURIComponent(q)),link('Spotify’da ara ↗','https://open.spotify.com/search/'+encodeURIComponent(q)));return row};
  window.results=async function(term){
   const out=document.getElementById('results'),area=document.getElementById('tabarea');if(!out)return;
   const n=++seq,q=String(term||'').trim();out.replaceChildren();if(area)area.replaceChildren();
   if(!q){out.textContent='Şarkı veya sanatçı adı yaz.';return}
-  out.append(links(q));const status=document.createElement('p');status.textContent='Şarkılar aranıyor…';out.append(status);
+  const status=document.createElement('p');status.textContent='Şarkılar aranıyor…';out.append(status);
   try{
-   const wait=Math.max(0,1100-(Date.now()-last));if(wait)await new Promise(r=>setTimeout(r,wait));if(n!==seq)return;last=Date.now();
-   const params=new URLSearchParams({query:q,fmt:'json',limit:'20'});
-   const r=await fetch('https://musicbrainz.org/ws/2/recording/?'+params,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('HTTP '+r.status);
-   const data=await r.json();if(n!==seq||!out.isConnected)return;
-   const all=Array.isArray(data.recordings)?data.recordings:[];
-   const norm=v=>String(v||'').toLowerCase().trim();
-   const artistName=t=>(t['artist-credit']||[]).map(a=>a.name||a.artist?.name||'').join(' ');
-   const exactArtist=all.filter(t=>norm(artistName(t))===norm(q));
-   const exactTitle=all.filter(t=>norm(t.title)===norm(q));
-   const records=exactArtist.length?exactArtist:exactTitle.length?exactTitle:all;
-   status.textContent=records.length?'Şarkı sonuçları · Tab için Songsterr’da ara.':'Sonuç bulunamadı.';
-   for(const t of records){
-    const artist=(t['artist-credit']||[]).map(a=>(a.name||a.artist?.name||'')+(a.joinphrase||'')).join('');
+   const all=await search(q);if(n!==seq||!out.isConnected)return;
+   const norm=v=>String(v||'').toLocaleLowerCase('en-US').trim();
+   const artist=all.filter(t=>norm(t.artistName)===norm(q));
+   const title=all.filter(t=>norm(t.trackName)===norm(q));
+   const matches=artist.length?artist:title.length?title:all;
+   status.textContent=matches.length?'Şarkılar · iTunes kataloğu':'Sonuç bulunamadı.';
+   const seen=new Set();
+   for(const t of matches){if(!t.trackName||!t.artistName)continue;const key=norm(t.artistName)+'|'+norm(t.trackName);if(seen.has(key))continue;seen.add(key);
     const card=document.createElement('div');card.className='track';card.style.cssText='display:block;padding:16px;margin:12px 0;border:1px solid #ffffff30;border-radius:16px;background:#211a30';
-    const h=document.createElement('h2');h.textContent=t.title||'Şarkı';const p=document.createElement('p');p.textContent=artist;card.append(h,p,links([artist,t.title].filter(Boolean).join(' ')));out.append(card);
+    const h=document.createElement('h2');h.textContent=t.trackName;const p=document.createElement('p');p.textContent=t.artistName;card.append(h,p,links(t.artistName+' '+t.trackName));out.append(card);
    }
-  }catch(e){if(n!==seq||!out.isConnected)return;status.textContent='Şarkı kataloğuna bağlanılamadı. Yukarıdaki bağlantılardan arayabilirsin.';const b=document.createElement('button');b.textContent='Tekrar dene';b.onclick=()=>window.results(q);out.append(b)}
+  }catch(e){if(n!==seq||!out.isConnected)return;status.textContent='Kataloğa bağlanılamadı. Tekrar deneyebilir veya bağlantılardan arayabilirsin.';const b=document.createElement('button');b.textContent='Tekrar dene';b.onclick=()=>window.results(q);out.append(b,links(q))}
  };
 })();
 </script></html>
