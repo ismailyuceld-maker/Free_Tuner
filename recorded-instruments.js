@@ -3,7 +3,7 @@
  https://creativecommons.org/licenses/by/3.0/ . Samples are pitch-shifted to target pitch.
 */
 window.VoltuneRecorded=(()=>{
- const names={guitar:'acoustic_guitar_steel',electric:'electric_guitar_clean',classical:'acoustic_guitar_nylon',bass:'electric_bass_finger',violin:'violin',viola:'viola',cello:'cello',doublebass:'contrabass',mandolin:'mandolin',banjo:'banjo',piano:'acoustic_grand_piano',sax:'alto_sax',trumpet:'trumpet',flute:'flute',clarinet:'clarinet',harp:'orchestral_harp',accordion:'accordion'};
+ const names={guitar:'acoustic_guitar_steel',electric:'electric_guitar_clean',classical:'acoustic_guitar_nylon',bass:'electric_bass_finger',violin:'violin',viola:'viola',cello:'cello',doublebass:'contrabass',mandolin:'mandolin',banjo:'banjo',piano:'acoustic_grand_piano',sax:'alto_sax',trumpet:'trumpet',flute:'flute',clarinet:'clarinet',harp:'orchestral_harp',accordion:'accordion',baglama:'sitar',oud:'oud',qanun:'dulcimer',ney:'pan_flute',ukulele:'acoustic_guitar_nylon',drums:'synth_drum',darbuka:'taiko_drum'};
  const loads=new Map(), decoded=new Map();
  function load(name){
   if(!loads.has(name))loads.set(name,new Promise((resolve,reject)=>{
