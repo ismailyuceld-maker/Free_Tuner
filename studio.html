@@ -11,7 +11,7 @@
 const $=id=>document.getElementById(id);let restoring=false;
 const instruments=['Elektro gitar','Akustik gitar','Klasik gitar','Bas gitar','Ukulele','Keman','Viyola','Çello','Kontrbas','Bağlama','Ud','Mandolin','Banjo','Piyano','Kanun','Ney','Saksafon','Trompet','Flüt','Klarnet','Bateri','Darbuka','Arp','Akordeon'];
 const genres=['Rock','Metal','Pop','Rap','Hip hop','Blues','Caz','Klasik','Arabesk','Türk halk müziği','Türk sanat müziği','Elektronik','Punk','Grunge','Alternatif','Indie','Funk','Reggae','R&B','Soul','Country','Folk','Latin','Progresif','Heavy metal','Nu metal','Anadolu rock','Dans','Ambient','Diğer'];
-const artists=['Metallica','Nirvana','Slipknot','Duman','maNga','Mor ve Ötesi','Pink Floyd','Iron Maiden','Muse','Linkin Park','Queen','Şebnem Ferah','Teoman','Pentagram','Radiohead','AC/DC','Guns N’ Roses','The Beatles','Korn','System of a Down'];
+const artists=['Skillet','Metallica','Nirvana','Slipknot','Duman','maNga','Mor ve Ötesi','Pink Floyd','Iron Maiden','Muse','Linkin Park','Queen','Şebnem Ferah','Teoman','Pentagram','Radiohead','AC/DC','Guns N’ Roses','The Beatles','Korn','System of a Down'];
 let profile=null;try{profile=JSON.parse(localStorage.getItem('voltune-profile')||'null')}catch{}
 if(!profile){location.replace('index.html')}
 const profileKey='voltune-musician:'+ (profile?.email||'guest'); let saved={};try{saved=JSON.parse(localStorage.getItem(profileKey)||'{}')}catch{}
@@ -206,6 +206,7 @@ async function openArtistId(id,name){
  currentArtist=name;show('workspace');let w=$('workspace');w.replaceChildren();
  let back=document.createElement('button');back.textContent=artistMessage('Sanatçılar','Artists');back.onclick=artistList;w.append(back);
  let h=document.createElement('h1');h.textContent=name;w.append(h);
+ let songs=document.createElement('button');songs.className='primary';songs.textContent=artistMessage('Şarkılarını göster','View songs');songs.onclick=()=>music(name);w.append(songs);
  let body=document.createElement('div');body.className='bioContent';body.textContent=artistMessage('Biyografi yükleniyor…','Loading biography…');w.append(body);
  try{
  let e=await entity(id);if(!w.contains(body))return;h.textContent=artistLabel(e);
