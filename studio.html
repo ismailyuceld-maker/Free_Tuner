@@ -337,6 +337,14 @@ async function openArtistId(id,name){
  let e=await entity(id);if(!w.contains(body))return;h.textContent=artistLabel(e);
  let p=null;try{p=await wikiBio(e)}catch{}
  if(!w.contains(body))return;body.replaceChildren();
+ // A separate live-concert backdrop, independent of the artist portrait.
+ let hero=document.createElement('div');hero.style.cssText='position:relative;overflow:hidden;border-radius:18px;min-height:220px;background:#17121f; margin:14px 0;background-size:cover;background-position:center;display:flex;align-items:flex-end';
+ let credit=document.createElement('a');credit.style.cssText='position:relative;color:white;font-size:12px;padding:12px;text-shadow:0 1px 4px black';credit.target='_blank';credit.rel='noopener';credit.textContent=artistMessage('Konser fotoğrafı','Concert photo');hero.append(credit);body.append(hero);
+ (async()=>{try{
+ let label=artistLabel(e);let api='https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:label+' concert live filetype:bitmap',gsrnamespace:'6',gsrlimit:'15',prop:'imageinfo',iiprop:'url|extmetadata|size',iiurlwidth:'1280',format:'json',origin:'*'});
+ let j=await (await fetch(api)).json();let pages=Object.values(j.query?.pages||{}).filter(p=>p.imageinfo?.[0]?.thumburl&&p.imageinfo[0].width>p.imageinfo[0].height&&/concert|live|performance|festival|stage/i.test(p.title));
+ pages.sort((a,b)=>(a.index||0)-(b.index||0));let p=pages[0];if(!p||!body.contains(hero))return;let info=p.imageinfo[0];let img=new Image();img.onload=()=>{if(!body.contains(hero))return;hero.style.backgroundImage='linear-gradient(transparent 45%,rgba(0,0,0,.8)),url("'+info.thumburl+'")';credit.href=info.descriptionurl;credit.textContent=artistMessage('Konser fotoğrafı · Kaynak ve lisans','Concert photo · Source and license')};img.src=info.thumburl;
+ }catch{}})();
  {let im=document.createElement('img');im.className='bioPhoto';im.alt=h.textContent;im.hidden=true;body.append(im);loadArtistPortrait(im,e)}
  // Keep each biography and each source section separate.
  let sections=(p?.text||'').split(/^={2,}\s*(.*?)\s*={2,}\s*$/m);
