@@ -71,7 +71,22 @@ let startX=0;$('hero').ontouchstart=e=>startX=e.touches[0].clientX;$('hero').ont
 function dashboard(){if(!saved.done){profilePage();return}show('dashboard');$('tiles').replaceChildren();tiles.forEach(([name,emoji,type])=>{let b=document.createElement('button');b.className='tile';let sp=document.createElement('span');sp.textContent=emoji+' '+name;b.append(sp);lookup(artists[tiles.findIndex(t=>t[0]===name)%artists.length],rs=>{if(rs[0]){let im=document.createElement('img');im.src=art(rs[0]);im.alt='';b.prepend(im)}});b.onclick=()=>type==='tuner'?location.href='tuner.html':type==='profile'?profilePage():type==='music'?music(''):workspace(name);$('tiles').append(b)});$('rail').replaceChildren();artists.forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>music(a);$('rail').append(b);lookup(a,rs=>{if(rs[0]){let im=document.createElement('img');im.src=art(rs[0]);im.alt=a+' albüm kapağı';b.prepend(im)}})});slide();reset()}
 function workspace(name){show('workspace');let w=$('workspace');w.replaceChildren();let h=document.createElement('h1');h.textContent=name;w.append(h);
 if(name==='Ayarlar'){let b=document.createElement('button');b.textContent='Müzisyen profilini düzenle';b.onclick=profilePage;w.append(b);let out=document.createElement('button');out.textContent='Oturumu kapat';out.onclick=()=>{localStorage.removeItem('voltune-profile');location.href='index.html'};w.append(out);return}
-if(name==='Enstrümanlar'){let p=document.createElement('p');p.textContent='Akort için enstrüman seç:';w.append(p);instruments.forEach(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>{let map={"Elektro gitar":"electric","Akustik gitar":"guitar","Klasik gitar":"classical","Bas gitar":"bass","Ukulele":"ukulele","Keman":"violin","Viyola":"viola","Çello":"cello","Kontrbas":"doublebass","Bağlama":"baglama","Ud":"oud","Mandolin":"mandolin","Banjo":"banjo","Piyano":"piano","Kanun":"qanun","Ney":"ney","Saksafon":"sax","Trompet":"trumpet","Flüt":"flute","Klarnet":"clarinet","Bateri":"drums","Darbuka":"darbuka","Arp":"harp","Akordeon":"accordion"};if(!map[v])return; let panel=$('instrumentPreview'); if(!panel){panel=document.createElement('div');panel.id='instrumentPreview';w.append(panel)} panel.replaceChildren();let label=document.createElement('h2');label.textContent=v;panel.append(label);let play=document.createElement('button');play.textContent=lang==='en'?'▶ Play sound':'▶ Sesi dinle';play.onclick=()=>previewInstrument(map[v],play);panel.append(play);let tune=document.createElement('button');tune.textContent=lang==='en'?'Open tuner':'Akort cihazını aç';tune.onclick=()=>location.href='tuner.html?instrument='+map[v]+'&lang='+lang;panel.append(tune);previewInstrument(map[v],play);panel.scrollIntoView({behavior:'smooth',block:'nearest'});};w.append(b)});return}
+if(name==='Enstrümanlar'){
+ const data=window.VoltuneInstrumentInfo||[];
+ const en=lang==='en';let p=document.createElement('p');p.textContent=en?'Select an instrument to explore its features.':'Özelliklerini görmek için bir enstrüman seç.';w.append(p);
+ const grid=document.createElement('div');grid.className='tiles';w.append(grid);
+ const panel=document.createElement('article');panel.id='instrumentPreview';panel.style.cssText='margin:24px 0;padding:20px;border:1px solid #ffffff40;border-radius:18px;background:#211a30';panel.hidden=true;
+ data.forEach((item,i)=>{const [title,id]=item;grid.append(photoTile(title,wikiNames[i],()=>{
+   panel.hidden=false;panel.replaceChildren();
+   let h=document.createElement('h2');h.textContent=trEn[title]&&en?trEn[title]:title;panel.append(h);
+   let im=document.createElement('img');im.className='bioPhoto';im.alt=title;im.hidden=true;putPhoto(im,wikiNames[i]);panel.append(im);
+   for(const [label,value] of [['Tür',item[2]],['Bilgi',item[3]],['Özellikler',item[4]]]){
+     let p=document.createElement('p');let strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));panel.append(p);
+   }
+   let play=document.createElement('button');play.textContent='▶ Sesi dinle';play.onclick=()=>previewInstrument(id,play);panel.append(play);
+   let tune=document.createElement('button');tune.textContent='Akort cihazını aç';tune.onclick=()=>location.href='tuner.html?instrument='+id+'&lang='+lang;panel.append(tune);
+   panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+ }));});w.append(panel);return}
 if(name==='Metronom'){w.innerHTML+='<label>Tempo (BPM)</label><input id="bpm" type="number" min="30" max="300" value="100"><p><button class="primary" id="beat">Başlat</button> <span class="meter" id="pulse">●</span></p>';let running=false,mt;const tick=()=>{clickSound();$('pulse').style.opacity=1;$('pulse').animate([{opacity:1},{opacity:.25}],200)};const stop=()=>{clearInterval(mt);running=false;if($('beat'))$('beat').textContent='Başlat'};stopBeat=stop;$('beat').onclick=()=>{if(running){stop();return}running=true;$('beat').textContent='Durdur';tick();mt=setInterval(tick,60000/Math.max(30,Math.min(300,+$('bpm').value||100)))};}}
 let stopBeat=()=>{};const originalShow=show;show=function(id){stopBeat();originalShow(id)};
 let ctx;function clickSound(){ctx??=new AudioContext();ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=950;g.gain.setValueAtTime(.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.06);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.07)}
@@ -407,4 +422,4 @@ async function previewInstrument(inst,button){
  finally{button.disabled=false}
 }
 const previousShow=show;show=function(id){stopPreview();previousShow(id)};
-</script></html>
+</script><script src="instrument-info.js?v=1"></script></html>
