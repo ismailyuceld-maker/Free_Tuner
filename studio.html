@@ -94,6 +94,23 @@ let player=new Audio();
 function music(term){show('workspace');let w=$('workspace');w.innerHTML='<h1>Şarkılar ve sanatçılar</h1><div class="row"><input id="search" placeholder="Şarkı veya sanatçı ara"><button id="find" class="primary">Ara</button></div><div class="row"><select id="inst"></select><button id="metro">Metronom</button></div><p class="muted">Songsterr katalog araması · Tab ve akorlar Songsterr üzerinde açılır.</p><div id="results"></div><div id="tabarea"></div>';instruments.forEach(v=>$('inst').add(new Option(v,v)));$('inst').value=saved.main||instruments[0];$('metro').onclick=()=>{let area=$('tabarea');area.innerHTML='<h2>Metronom</h2><label>BPM</label><input id="inlineBpm" type="number" min="30" max="300" value="100"><button id="inlineBeat">Başlat</button>';let running=false,handle;stopBeat=()=>{clearInterval(handle);running=false};$('inlineBeat').onclick=()=>{if(running){stopBeat();$('inlineBeat').textContent='Başlat';return}running=true;$('inlineBeat').textContent='Durdur';let tick=()=>clickSound();tick();handle=setInterval(tick,60000/Math.max(30,Math.min(300,+$('inlineBpm').value||100)))}};let filters=document.createElement('div');filters.className='row';let si=document.createElement('select');si.id='songInst';[['','Tüm enstrümanlar'],['guitar','Gitar'],['bass','Bas gitar'],['drums','Davul']].forEach(([v,l])=>si.add(new Option(l,v)));let sd=document.createElement('select');sd.id='songDiff';[['','Tüm zorluklar'],['0','Kolay'],['1','Orta'],['2','Zor']].forEach(([v,l])=>sd.add(new Option(l,v)));filters.append(si,sd);let favButton=document.createElement('button');favButton.textContent='☆ Favori şarkılarım';favButton.onclick=showSongFavorites;filters.append(favButton);$('results').before(filters);si.onchange=sd.onchange=()=>results($('search').value);$('search').value=term;$('find').onclick=()=>results($('search').value);$('search').onkeydown=e=>{if(e.key==='Enter')$('find').click()};results(term||'rock')}
 let songSearchSeq=0;
 function songSlug(v){return String(v).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s/]+/g,'-').replace(/[^a-z0-9_-]/g,'').replace(/-+/g,'-').replace(/^-|-$/g,'').replace(/^the-/,'')}
+async function openSongsterr(e,t){
+ e.preventDefault();
+ const term=typeof t==='string'?t:t.artistName+' '+t.trackName;
+ const fallback='https://www.songsterr.com/?pattern='+encodeURIComponent(term);
+ const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;
+ const go=url=>{if(tab&&!tab.closed)tab.location.href=url;else if(!tab)window.location.href=url};
+ try{
+ const res=await fetch('https://www.songsterr.com/a/ra/songs.json?pattern='+encodeURIComponent(term),{signal:AbortSignal.timeout(5000)});
+ if(!res.ok)throw Error('catalog');const data=await res.json();
+ const list=Array.isArray(data)?data:(data.songs||[]);
+ const norm=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+ const artist=typeof t==='string'?null:norm(t.artistName),title=typeof t==='string'?null:norm(t.trackName);
+ const match=list.find(x=>x.songId!=null&&(artist?norm(x.artist)===artist&&norm(x.title)===title:norm(x.artist+' '+x.title)===norm(term)));
+ if(match){go(songUrl(match));return}
+ }catch{}
+ go(fallback);
+}
 function songUrl(t,idx){let base='https://www.songsterr.com/a/wsa/'+songSlug(t.artist+' '+t.title);if(idx==='chords')return base+'-chords-s'+t.songId;return base+'-tab-s'+t.songId+(idx==null?'':'t'+idx+(t.revisionId!=null?'/r'+t.revisionId:''))}
 // Favorites are stored locally in this browser.
 const favoriteKey='voltune-song-favorites-v1';
@@ -115,7 +132,7 @@ function showSongFavorites(){
  if(t.artworkUrl100){const img=document.createElement('img');img.src=t.artworkUrl100;img.alt='Albüm kapağı';img.style.cssText='width:64px;height:64px;object-fit:cover;border-radius:8px';card.append(img)}
  const info=document.createElement('div');info.style.flex='1';const title=document.createElement('strong');title.textContent=t.trackName;const artist=document.createElement('p');artist.textContent=t.artistName;info.append(title,artist);card.append(info);
  const star=document.createElement('button');saveFavorite(t,star);const toggle=star.onclick;star.onclick=e=>{toggle(e);showSongFavorites()};card.append(star);out.append(card);
- const a=document.createElement('a');a.href='https://www.songsterr.com/?pattern='+encodeURIComponent(t.artistName+' '+t.trackName);a.target='_blank';a.rel='noopener';a.textContent='Songsterr’da tab ara ↗';out.append(a);
+ const a=document.createElement('a');a.href='https://www.songsterr.com/?pattern='+encodeURIComponent(t.artistName+' '+t.trackName);a.onclick=e=>openSongsterr(e,t);a.target='_blank';a.rel='noopener';a.textContent='Songsterr’da tab ara ↗';out.append(a);
  }
 }
 (function(){const style=document.createElement('style');style.textContent=`
@@ -131,7 +148,7 @@ async function results(term){
  if(!q){out.textContent='Şarkı veya sanatçı adı yaz.';return}
  const status=document.createElement('p');status.textContent='Şarkılar aranıyor…';out.append(status);
  function link(label,url){const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='primary';a.style.cssText='display:inline-block;padding:10px;margin:5px;border-radius:10px';return a}
- function links(term){const row=document.createElement('div');row.className='row';row.append(link('Songsterr’da tab ara ↗','https://www.songsterr.com/?pattern='+encodeURIComponent(term)),link('Spotify’da ara ↗','https://open.spotify.com/search/'+encodeURIComponent(term)));return row}
+ function links(term){const row=document.createElement('div');row.className='row';const a=link('Songsterr’da tab ara ↗','https://www.songsterr.com/?pattern='+encodeURIComponent(term));a.onclick=e=>openSongsterr(e,term);row.append(a,link('Spotify’da ara ↗','https://open.spotify.com/search/'+encodeURIComponent(term)));return row}
  try{
   const p=new URLSearchParams({term:q,entity:'song',limit:'100',country:'TR'});
   const response=await fetch('https://itunes.apple.com/search?'+p,{signal:AbortSignal.timeout(10000)});
