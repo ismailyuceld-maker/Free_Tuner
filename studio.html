@@ -522,9 +522,13 @@ async function electricDemo(ctx,active){
  const beats=[0,.5,1,1.75,2.5,3,3.5,4,4.75,5.25,5.75,6.5,7.25,8,8.5,9];
  const samples=await Promise.all(notes.map(n=>window.VoltuneRecorded.get(ctx,'electric',440*Math.pow(2,(n-69)/12))));
  if(!active())return null;
- const bus=ctx.createGain();bus.gain.value=.32;bus.connect(ctx.destination);
+ const bus=ctx.createGain();bus.gain.value=.18;
+ const drive=ctx.createWaveShaper(),cab=ctx.createBiquadFilter(),lim=ctx.createDynamicsCompressor();
+ const curve=new Float32Array(4096);for(let i=0;i<curve.length;i++){const x=2*i/(curve.length-1)-1;curve[i]=Math.tanh(9*x)/Math.tanh(9)}
+ drive.curve=curve;drive.oversample='4x';cab.type='lowpass';cab.frequency.value=3400;cab.Q.value=.7;
+ bus.connect(drive).connect(cab).connect(lim).connect(ctx.destination);
  const nodes=[],start=ctx.currentTime+.05,beat=60/105;
- let closed=false;function close(){if(closed)return;closed=true;bus.disconnect()}
+ let closed=false;function close(){if(closed)return;closed=true;bus.disconnect();drive.disconnect();cab.disconnect();lim.disconnect()}
  samples.forEach((sample,i)=>{
   const src=ctx.createBufferSource(),g=ctx.createGain(),t=start+beats[i]*beat;
   const duration=(i===notes.length-1?1.2:Math.max(.18,(beats[i+1]-beats[i])*beat*.92));
@@ -561,7 +565,7 @@ async function playInstrumentSolo(inst,button){
   if(inst==='drums') demo=await drumDemo(ctx,active);
   else if(inst==='darbuka') demo=await darbukaSolo(ctx,active);
   else {
-   const roots={bass:40,doublebass:40,cello:48,viola:55,violin:62,flute:72,ney:67,sax:60,trumpet:60,clarinet:62,ukulele:60,mandolin:62,banjo:55,baglama:57,oud:55,qanun:60,harp:60,accordion:60,darbuka:48};
+   const roots={bass:40,doublebass:40,cello:48,viola:55,violin:62,flute:72,ney:67,sax:60,trumpet:60,clarinet:62,ukulele:72,mandolin:62,banjo:55,baglama:57,oud:55,qanun:60,harp:60,accordion:60,darbuka:48};
    const root=roots[inst]??64;
    const steps=[0,3,5,7,5,3,0,-2,0,3,5,8,7,5,3,0];
    const beats=[0,.5,1,1.75,2.5,3,3.5,4,4.75,5.25,5.75,6.5,7.25,8,8.5,9];
@@ -588,7 +592,7 @@ async function playInstrumentSolo(inst,button){
 }
 async function previewInstrument(inst,button){
  stopPreview();const seq=previewSeq;button.disabled=true;const original=button.textContent;button.textContent=lang==='en'?'Loading…':'Yükleniyor…';
- try{ctx??=new AudioContext();await ctx.resume();if(seq!==previewSeq)return;if(inst==='drums'){const demo=await drumDemo(ctx,()=>seq===previewSeq);if(demo&&seq===previewSeq){previewSource=demo;button.textContent=original}return}if(inst==='electric'){const demo=await electricDemo(ctx,()=>seq===previewSeq);if(demo&&seq===previewSeq){previewSource=demo;button.textContent=original}return} const sample=await window.VoltuneRecorded.get(ctx,inst,440);if(seq!==previewSeq)return;if(!sample)throw Error('Sample unavailable');const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=sample.buffer;src.playbackRate.value=sample.rate;gain.gain.value=.35;src.connect(gain).connect(ctx.destination);previewSource=src;previewGain=gain;src.onended=()=>{src.disconnect();gain.disconnect();if(previewSource===src){previewSource=null;previewGain=null}};src.start();button.textContent=original}
+ try{ctx??=new AudioContext();await ctx.resume();if(seq!==previewSeq)return;if(inst==='drums'){const demo=await drumDemo(ctx,()=>seq===previewSeq);if(demo&&seq===previewSeq){previewSource=demo;button.textContent=original}return}if(inst==='electric'){const demo=await electricDemo(ctx,()=>seq===previewSeq);if(demo&&seq===previewSeq){previewSource=demo;button.textContent=original}return} const sample=await window.VoltuneRecorded.get(ctx,inst,inst==='ukulele'?523.251:440);if(seq!==previewSeq)return;if(!sample)throw Error('Sample unavailable');const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=sample.buffer;src.playbackRate.value=sample.rate;gain.gain.value=.35;src.connect(gain).connect(ctx.destination);previewSource=src;previewGain=gain;src.onended=()=>{src.disconnect();gain.disconnect();if(previewSource===src){previewSource=null;previewGain=null}};src.start();button.textContent=original}
  catch(e){button.textContent=lang==='en'?'Sound unavailable · retry':'Ses yüklenemedi · tekrar dene'}
  finally{button.disabled=false}
 }
