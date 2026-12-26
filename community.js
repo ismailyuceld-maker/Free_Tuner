@@ -6,6 +6,7 @@ const write=v=>localStorage.setItem('voltune-community',JSON.stringify(v));
 const me=profile?.email||'guest';
 let db=read();db.users??={};db.follows??={};db.artists??={};
 db.users[me]??={name:profile?.name||'Voltune',nick:(profile?.name||'Voltune').replace(/\s+/g,'_'),bio:'',photo:''};
+if(!db.users[me].photo && profile?.photo)db.users[me].photo=profile.photo;
 db.users[me].active=Date.now();write(db);
 const header=document.querySelector('header'),brand=header.querySelector('.brand');
 brand.setAttribute('role','button');brand.tabIndex=0;brand.style.cursor='pointer';brand.onclick=dashboard;brand.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dashboard()}};
@@ -14,7 +15,10 @@ const wrap=document.createElement('div');wrap.style.cssText='position:relative;z
 header.style.zIndex='2147483647';header.style.overflow='visible';header.style.isolation='isolate';
 const toggle=document.createElement('button');toggle.textContent='⋯';toggle.setAttribute('aria-label',tr('Menü','Menu'));toggle.setAttribute('aria-expanded','false');toggle.style.fontSize='24px';toggle.type='button';toggle.style.cssText+=';position:relative;z-index:2;cursor:pointer;min-width:48px';
 const menu=document.createElement('div');menu.hidden=true;menu.style.cssText='position:absolute;right:0;top:100%;width:240px;background:#211a30;border:1px solid #ffffff40;border-radius:14px;padding:8px;box-shadow:0 12px 35px #0008;max-height:75vh;overflow:auto;z-index:2147483647;isolation:isolate';
-wrap.append(toggle,menu);header.append(wrap);
+wrap.append(toggle,menu);
+const avatar=document.createElement('button');avatar.type='button';avatar.setAttribute('aria-label',tr('Hesabım','My account'));avatar.style.cssText='width:44px;height:44px;padding:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex-shrink:0;background:#342648';
+function refreshAvatar(){avatar.replaceChildren();const photo=db.users[me].photo||profile?.photo;if(photo){const im=document.createElement('img');im.src=photo;im.alt='';im.style.cssText='width:100%;height:100%;object-fit:cover';im.onerror=()=>{avatar.textContent='👤'};avatar.append(im)}else avatar.textContent='👤'}
+avatar.onclick=()=>profileView();refreshAvatar();header.append(avatar,wrap);
 function close(){menu.hidden=true;toggle.setAttribute('aria-expanded','false')}
 toggle.onclick=()=>{menu.hidden=!menu.hidden;toggle.setAttribute('aria-expanded',String(!menu.hidden))};
 document.addEventListener('click',e=>{if(!wrap.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
@@ -33,7 +37,7 @@ function field(label,val,tag='input'){let l=el('label',label,form),i=el(tag,null
 let nick=field('Nickname',u.nick);nick.required=true;nick.maxLength=40;let bio=field(tr('Açıklama','Bio'),u.bio,'textarea');bio.maxLength=300;
 let label=el('label',tr('Profil fotoğrafı','Profile photo'),form),file=el('input',null,label);file.type='file';file.accept='image/*';
 let saveBtn=el('button',tr('Profili kaydet','Save profile'),form);saveBtn.type='submit';
-form.onsubmit=async e=>{e.preventDefault();let photo=u.photo;if(file.files[0]){if(!file.files[0].type.startsWith('image/'))return;let bitmap=await createImageBitmap(file.files[0]);let c=document.createElement('canvas');c.width=c.height=256;let x=c.getContext('2d'),side=Math.min(bitmap.width,bitmap.height);x.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,256,256);photo=c.toDataURL('image/jpeg',.8);bitmap.close()}Object.assign(u,{nick:nick.value.trim()||u.nick,bio:bio.value,photo,active:Date.now()});save();profileView()};
+form.onsubmit=async e=>{e.preventDefault();let photo=u.photo;if(file.files[0]){if(!file.files[0].type.startsWith('image/'))return;let bitmap=await createImageBitmap(file.files[0]);let c=document.createElement('canvas');c.width=c.height=256;let x=c.getContext('2d'),side=Math.min(bitmap.width,bitmap.height);x.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,256,256);photo=c.toDataURL('image/jpeg',.8);bitmap.close()}Object.assign(u,{nick:nick.value.trim()||u.nick,bio:bio.value,photo,active:Date.now()});save();refreshAvatar();profileView()};
 btn(w,tr('Müzisyen bilgilerini düzenle','Edit musician details'),profilePage);
 btn(w,tr('Kullanıcıları keşfet','Discover users'),users);
 btn(w,tr('Takip ettiklerim','Following'),following);
