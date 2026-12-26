@@ -84,7 +84,7 @@ if(name==='Enstrümanlar'){
      let p=document.createElement('p');let strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));panel.append(p);
    }
    let play=document.createElement('button');play.textContent='▶ Sesi dinle';play.onclick=()=>previewInstrument(id,play);panel.append(play);
-   let tune=document.createElement('button');tune.textContent='Akort cihazını aç';tune.onclick=()=>location.href='tuner.html?instrument='+id+'&lang='+lang;panel.append(tune);
+   
    panel.scrollIntoView({behavior:'smooth',block:'nearest'});
  }));});w.append(panel);return}
 if(name==='Metronom'){w.innerHTML+='<label>Tempo (BPM)</label><input id="bpm" type="number" min="30" max="300" value="100"><p><button class="primary" id="beat">Başlat</button> <span class="meter" id="pulse">●</span></p>';let running=false,mt;const tick=()=>{clickSound();$('pulse').style.opacity=1;$('pulse').animate([{opacity:1},{opacity:.25}],200)};const stop=()=>{clearInterval(mt);running=false;if($('beat'))$('beat').textContent='Başlat'};stopBeat=stop;$('beat').onclick=()=>{if(running){stop();return}running=true;$('beat').textContent='Durdur';tick();mt=setInterval(tick,60000/Math.max(30,Math.min(300,+$('bpm').value||100)))};}}
