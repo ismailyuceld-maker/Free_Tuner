@@ -495,7 +495,8 @@ const previousShow=show;show=function(id){stopPreview();previousShow(id)};
    const seen=new Set();
    for(const t of matches){if(!t.trackName||!t.artistName)continue;const key=norm(t.artistName)+'|'+norm(t.trackName);if(seen.has(key))continue;seen.add(key);
     const card=document.createElement('div');card.className='track';card.style.cssText='display:block;padding:16px;margin:12px 0;border:1px solid #ffffff30;border-radius:16px;background:#211a30';
-    const h=document.createElement('h2');h.textContent=t.trackName;const p=document.createElement('p');p.textContent=t.artistName;card.append(h,p,links(t.artistName+' '+t.trackName));out.append(card);
+    const h=document.createElement('h2');h.textContent=t.trackName;const p=document.createElement('p');p.textContent=t.artistName;if(t.artworkUrl100){const img=document.createElement('img');img.src=t.artworkUrl100.replace(/\\/\\d+x\\d+bb/, '/300x300bb');img.alt=t.collectionName||t.trackName;img.loading='lazy';img.style.cssText='width:100px;height:100px;object-fit:cover;border-radius:12px;float:left;margin:0 16px 10px 0';img.onerror=()=>img.remove();card.append(img)}
+    card.append(h,p,links(t.artistName+' '+t.trackName));card.style.overflow='hidden';out.append(card);
    }
   }catch(e){if(n!==seq||!out.isConnected)return;status.textContent='Kataloğa bağlanılamadı. Tekrar deneyebilir veya bağlantılardan arayabilirsin.';const b=document.createElement('button');b.textContent='Tekrar dene';b.onclick=()=>window.results(q);out.append(b,links(q))}
  };
