@@ -70,7 +70,7 @@ $('prev').onclick=()=>{idx=(idx+artists.length-1)%artists.length;slide();reset()
 let startX=0;$('hero').ontouchstart=e=>startX=e.touches[0].clientX;$('hero').ontouchend=e=>{let d=e.changedTouches[0].clientX-startX;if(Math.abs(d)>45)(d<0?$('next'):$('prev')).click()};
 function dashboard(){if(!saved.done){profilePage();return}show('dashboard');$('tiles').replaceChildren();tiles.forEach(([name,emoji,type])=>{let b=document.createElement('button');b.className='tile';let sp=document.createElement('span');sp.textContent=emoji+' '+name;b.append(sp);lookup(artists[tiles.findIndex(t=>t[0]===name)%artists.length],rs=>{if(rs[0]){let im=document.createElement('img');im.src=art(rs[0]);im.alt='';b.prepend(im)}});b.onclick=()=>type==='tuner'?location.href='tuner.html':type==='profile'?profilePage():type==='music'?music(''):workspace(name);$('tiles').append(b)});$('rail').replaceChildren();artists.forEach((a,i)=>{let b=document.createElement('button');b.textContent=a;b.onclick=()=>music(a);$('rail').append(b);lookup(a,rs=>{if(rs[0]){let im=document.createElement('img');im.src=art(rs[0]);im.alt=a+' albüm kapağı';b.prepend(im)}})});slide();reset()}
 function workspace(name){show('workspace');let w=$('workspace');w.replaceChildren();let h=document.createElement('h1');h.textContent=name;w.append(h);
-if(name==='Ayarlar'){const version=document.createElement('section');version.style.cssText='margin:18px 0;padding:16px;border:1px solid #ffffff30;border-radius:14px;background:#211a30';const vt=document.createElement('h2');vt.textContent=lang==='en'?'App version':'Uygulama sürümü';const vn=document.createElement('p');vn.textContent='Voltune v1.1.0';const note=document.createElement('p');note.textContent=lang==='en'?'Song favorites and Songsterr track links.':'Şarkı favorileri ve Songsterr şarkı bağlantıları.';version.append(vt,vn,note);w.append(version);let b=document.createElement('button');b.textContent='Müzisyen profilini düzenle';b.onclick=profilePage;w.append(b);let out=document.createElement('button');out.textContent='Oturumu kapat';out.onclick=()=>{localStorage.removeItem('voltune-profile');location.href='index.html'};w.append(out);return}
+if(name==='Ayarlar'){const version=document.createElement('section');version.style.cssText='margin:18px 0;padding:16px;border:1px solid #ffffff30;border-radius:14px;background:#211a30';const vt=document.createElement('h2');vt.textContent=lang==='en'?'App version':'Uygulama sürümü';const vn=document.createElement('p');vn.textContent='Voltune v1.1.1';const note=document.createElement('p');note.textContent=lang==='en'?'Song favorites and Songsterr link fix.':'Şarkı favorileri ve Songsterr bağlantı düzeltmesi.';version.append(vt,vn,note);w.append(version);let b=document.createElement('button');b.textContent='Müzisyen profilini düzenle';b.onclick=profilePage;w.append(b);let out=document.createElement('button');out.textContent='Oturumu kapat';out.onclick=()=>{localStorage.removeItem('voltune-profile');location.href='index.html'};w.append(out);return}
 if(name==='Enstrümanlar'){
  const data=window.VoltuneInstrumentInfo||[];
  const en=lang==='en';let p=document.createElement('p');p.textContent=en?'Select an instrument to explore its features.':'Özelliklerini görmek için bir enstrüman seç.';w.append(p);
@@ -96,20 +96,21 @@ let songSearchSeq=0;
 function songSlug(v){return String(v).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s/]+/g,'-').replace(/[^a-z0-9_-]/g,'').replace(/-+/g,'-').replace(/^-|-$/g,'').replace(/^the-/,'')}
 async function openSongsterr(e,t){
  e.preventDefault();
- const term=typeof t==='string'?t:t.artistName+' '+t.trackName;
+ const term=typeof t==='string'?t:t.trackName+' '+t.artistName;
  const fallback='https://www.songsterr.com/?pattern='+encodeURIComponent(term);
- const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;
- const go=url=>{if(tab&&!tab.closed)tab.location.href=url;else if(!tab)window.location.href=url};
+ const tab=window.open(fallback,'_blank');if(tab)tab.opener=null;
+ if(!tab){window.location.href=fallback;return}
+ // Keep the search page available if the catalog is blocked or has no exact match.
  try{
- const res=await fetch('https://www.songsterr.com/a/ra/songs.json?pattern='+encodeURIComponent(term),{signal:AbortSignal.timeout(5000)});
- if(!res.ok)throw Error('catalog');const data=await res.json();
- const list=Array.isArray(data)?data:(data.songs||[]);
+ const res=await fetch('https://www.songsterr.com/api/search?size=50&pattern='+encodeURIComponent(term),{signal:AbortSignal.timeout(5000)});
+ if(!res.ok)return;
+ const data=await res.json();
+ const list=Array.isArray(data)?data:(data.songs||data.results||[]);
  const norm=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
  const artist=typeof t==='string'?null:norm(t.artistName),title=typeof t==='string'?null:norm(t.trackName);
- const match=list.find(x=>x.songId!=null&&(artist?norm(x.artist)===artist&&norm(x.title)===title:norm(x.artist+' '+x.title)===norm(term)));
- if(match){go(songUrl(match));return}
+ const match=list.find(x=>(x.songId!=null||x.id!=null)&&(artist?norm(typeof x.artist==='object'?x.artist?.name:x.artist)===artist&&norm(x.title)===title:norm((typeof x.artist==='object'?x.artist?.name:x.artist)+' '+x.title)===norm(term)));
+ if(match&&!tab.closed){const artistName=typeof match.artist==='object'?match.artist?.name:match.artist;tab.location.href=songUrl({...match,artist:artistName,songId:match.songId??match.id})}
  }catch{}
- go(fallback);
 }
 function songUrl(t,idx){let base='https://www.songsterr.com/a/wsa/'+songSlug(t.artist+' '+t.title);if(idx==='chords')return base+'-chords-s'+t.songId;return base+'-tab-s'+t.songId+(idx==null?'':'t'+idx+(t.revisionId!=null?'/r'+t.revisionId:''))}
 // Favorites are stored locally in this browser.
