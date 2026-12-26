@@ -111,7 +111,7 @@ async function results(term){
 // Voltune Studio improvements
 const wikiNames=['Electric guitar','Acoustic guitar','Classical guitar','Bass guitar','Ukulele','Violin','Viola','Cello','Double bass','Bağlama','Oud','Mandolin','Banjo','Piano','Kanun (instrument)','Ney','Saxophone','Trumpet','Flute','Clarinet','Drum kit','Goblet drum','Harp','Accordion'];
 const photoCache={};
-const artistTitles={'Metallica':'Metallica','Nirvana':'Nirvana (band)','Slipknot':'Slipknot (band)','Duman':'Duman (band)','maNga':'Manga (band)','Mor ve Ötesi':'Mor ve Ötesi','Pink Floyd':'Pink Floyd','Iron Maiden':'Iron Maiden','Muse':'Muse (band)','Linkin Park':'Linkin Park','Queen':'Queen (band)','Şebnem Ferah':'Şebnem Ferah','Teoman':'Teoman (singer)','Pentagram':'Pentagram (Turkish band)','Radiohead':'Radiohead','AC/DC':'AC/DC','Guns N’ Roses':'Guns N’ Roses','The Beatles':'The Beatles','Korn':'Korn','System of a Down':'System of a Down'};
+const artistTitles={'Skillet':'Skillet (band)','Metallica':'Metallica','Nirvana':'Nirvana (band)','Slipknot':'Slipknot (band)','Duman':'Duman (band)','maNga':'Manga (band)','Mor ve Ötesi':'Mor ve Ötesi','Pink Floyd':'Pink Floyd','Iron Maiden':'Iron Maiden','Muse':'Muse (band)','Linkin Park':'Linkin Park','Queen':'Queen (band)','Şebnem Ferah':'Şebnem Ferah','Teoman':'Teoman (singer)','Pentagram':'Pentagram (Turkish band)','Radiohead':'Radiohead','AC/DC':'AC/DC','Guns N’ Roses':'Guns N’ Roses','The Beatles':'The Beatles','Korn':'Korn','System of a Down':'System of a Down'};
 async function photo(name){
  if(!name)return '';
  if(!photoCache[name]) photoCache[name]=(async()=>{
@@ -207,6 +207,7 @@ async function wikiBio(e){
 }
 function artistMessage(t,en){return lang==='tr'?t:en}
 async function resolveArtist(name){
+ if(String(name).trim().toLowerCase()==='skillet')return 'Q374747';
  if(artistLinks[name])return artistLinks[name];
  let title=artistTitles[name]||name;
  for(let language of ['en','tr']){
