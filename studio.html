@@ -441,9 +441,29 @@ function drumDemo(ctx){
  const last=nodes[nodes.length-1];last.onended=finish;
  return {stop(){for(const n of nodes){try{n.stop()}catch{}}finish()},disconnect(){finish()}};
 }
+// Electric guitar phrase arranged from recorded clean-guitar samples.
+async function electricDemo(ctx,active){
+ const notes=[64,67,69,71,69,67,64,62,64,67,69,72,71,69,67,64];
+ const beats=[0,.5,1,1.75,2.5,3,3.5,4,4.75,5.25,5.75,6.5,7.25,8,8.5,9];
+ const samples=await Promise.all(notes.map(n=>window.VoltuneRecorded.get(ctx,'electric',440*Math.pow(2,(n-69)/12))));
+ if(!active())return null;
+ const bus=ctx.createGain();bus.gain.value=.32;bus.connect(ctx.destination);
+ const nodes=[],start=ctx.currentTime+.05,beat=60/105;
+ let closed=false;function close(){if(closed)return;closed=true;bus.disconnect()}
+ samples.forEach((sample,i)=>{
+  const src=ctx.createBufferSource(),g=ctx.createGain(),t=start+beats[i]*beat;
+  const duration=(i===notes.length-1?1.2:Math.max(.18,(beats[i+1]-beats[i])*beat*.92));
+  src.buffer=sample.buffer;src.playbackRate.value=sample.rate;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.008);
+  g.gain.setValueAtTime(1,t+duration-.06);g.gain.linearRampToValueAtTime(0,t+duration);
+  src.connect(g).connect(bus);src.start(t);src.stop(t+duration+.01);nodes.push(src);
+  src.onended=()=>{src.disconnect();g.disconnect();if(i===notes.length-1)close()};
+ });
+ return {stop(){nodes.forEach(n=>{try{n.stop()}catch{}});close()},disconnect:close};
+}
 async function previewInstrument(inst,button){
  stopPreview();const seq=previewSeq;button.disabled=true;const original=button.textContent;button.textContent=lang==='en'?'Loading…':'Yükleniyor…';
- try{ctx??=new AudioContext();await ctx.resume();if(seq!==previewSeq)return;if(inst==='drums'){previewSource=drumDemo(ctx);button.textContent=original;return}const sample=await window.VoltuneRecorded.get(ctx,inst,440);if(seq!==previewSeq)return;if(!sample)throw Error('Sample unavailable');const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=sample.buffer;src.playbackRate.value=sample.rate;gain.gain.value=.35;src.connect(gain).connect(ctx.destination);previewSource=src;previewGain=gain;src.onended=()=>{src.disconnect();gain.disconnect();if(previewSource===src){previewSource=null;previewGain=null}};src.start();button.textContent=original}
+ try{ctx??=new AudioContext();await ctx.resume();if(seq!==previewSeq)return;if(inst==='drums'){previewSource=drumDemo(ctx);button.textContent=original;return}if(inst==='electric'){const demo=await electricDemo(ctx,()=>seq===previewSeq);if(demo&&seq===previewSeq){previewSource=demo;button.textContent=original}return} const sample=await window.VoltuneRecorded.get(ctx,inst,440);if(seq!==previewSeq)return;if(!sample)throw Error('Sample unavailable');const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=sample.buffer;src.playbackRate.value=sample.rate;gain.gain.value=.35;src.connect(gain).connect(ctx.destination);previewSource=src;previewGain=gain;src.onended=()=>{src.disconnect();gain.disconnect();if(previewSource===src){previewSource=null;previewGain=null}};src.start();button.textContent=original}
  catch(e){button.textContent=lang==='en'?'Sound unavailable · retry':'Ses yüklenemedi · tekrar dene'}
  finally{button.disabled=false}
 }
