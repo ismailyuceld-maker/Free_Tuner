@@ -467,38 +467,47 @@ async function previewInstrument(inst,button){
 }
 const previousShow=show;show=function(id){stopPreview();previousShow(id)};
 </script><script src="instrument-info.js?v=2"></script><script src="spotify-connect.js?v=1"></script><script>
-// Search music metadata via Apple's public iTunes Search API (JSONP).
+// Song search: fetch first, JSONP fallback; always show artwork or a placeholder.
 (function(){
  let seq=0;
- function search(q){return new Promise((resolve,reject)=>{
-  const cb='voltuneMusic_'+Date.now()+'_'+Math.floor(Math.random()*1000000),script=document.createElement('script');
-  let timer;const clean=()=>{clearTimeout(timer);script.remove();delete window[cb]};
-  window[cb]=data=>{clean();resolve(data.results||[])};
-  script.onerror=()=>{clean();reject(Error('Network error'))};
-  script.src='https://itunes.apple.com/search?'+new URLSearchParams({term:q,entity:'song',limit:'100',country:'TR',callback:cb});
-  timer=setTimeout(()=>{clean();reject(Error('Timeout'))},12000);document.head.append(script);
- })}
- const link=(label,url)=>{const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='primary';a.style.cssText='display:inline-block;padding:10px 14px;margin:5px;border-radius:10px';return a};
- const links=q=>{const row=document.createElement('div');row.className='row';row.append(link('Songsterr’da tab ara ↗','https://www.songsterr.com/?pattern='+encodeURIComponent(q)),link('Spotify’da ara ↗','https://open.spotify.com/search/'+encodeURIComponent(q)));return row};
+ const norm=v=>String(v||'').trim().toLowerCase();
+ async function search(q){
+  const params=new URLSearchParams({term:q,entity:'song',limit:'100',country:'TR'});
+  try{const r=await fetch('https://itunes.apple.com/search?'+params,{signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error();const d=await r.json();if(Array.isArray(d.results))return d.results;}catch{}
+  return new Promise((resolve,reject)=>{
+   const cb='voltuneMusic_'+Date.now()+'_'+Math.floor(Math.random()*1000000),script=document.createElement('script');
+   let timer;const clean=()=>{clearTimeout(timer);script.remove();delete window[cb]};
+   window[cb]=d=>{clean();resolve(d.results||[])};script.onerror=()=>{clean();reject(Error('Network'))};
+   params.set('callback',cb);script.src='https://itunes.apple.com/search?'+params;
+   timer=setTimeout(()=>{clean();reject(Error('Timeout'))},12000);document.head.append(script);
+  });
+ }
+ function link(label,url){const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='primary';a.style.cssText='display:inline-block;padding:10px 14px;margin:5px;border-radius:10px';return a}
+ function links(q){const row=document.createElement('div');row.className='row';row.append(link('Songsterr’da tab ara ↗','https://www.songsterr.com/?pattern='+encodeURIComponent(q)),link('Spotify’da ara ↗','https://open.spotify.com/search/'+encodeURIComponent(q)));return row}
+ function artwork(t){
+  const wrap=document.createElement('div');wrap.style.cssText='width:112px;height:112px;flex:0 0 112px;border-radius:12px;background:#38274f;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;font-size:36px';wrap.textContent='♫';
+  const url=t.artworkUrl100||t.artworkUrl60||t.artworkUrl30;
+  if(url){const img=document.createElement('img');img.alt=(t.collectionName||t.trackName||'')+' albüm kapağı';img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';img.onerror=()=>{if(!img.dataset.fallback&&img.src!==url){img.dataset.fallback='1';img.src=url}else img.remove()};img.src=url.replace(/\\/\\d+x\\d+bb/, '/300x300bb');wrap.append(img)}
+  return wrap;
+ }
  window.results=async function(term){
   const out=document.getElementById('results'),area=document.getElementById('tabarea');if(!out)return;
   const n=++seq,q=String(term||'').trim();out.replaceChildren();if(area)area.replaceChildren();
   if(!q){out.textContent='Şarkı veya sanatçı adı yaz.';return}
-  const status=document.createElement('p');status.textContent='Şarkılar aranıyor…';out.append(status);
+  const status=document.createElement('p');status.textContent='Şarkılar ve kapaklar aranıyor…';out.append(status);
   try{
    const all=await search(q);if(n!==seq||!out.isConnected)return;
-   const norm=v=>String(v||'').toLocaleLowerCase('en-US').trim();
-   const artist=all.filter(t=>norm(t.artistName)===norm(q));
-   const title=all.filter(t=>norm(t.trackName)===norm(q));
+   const artist=all.filter(t=>norm(t.artistName)===norm(q)),title=all.filter(t=>norm(t.trackName)===norm(q));
    const matches=artist.length?artist:title.length?title:all;
    status.textContent=matches.length?'Şarkılar · iTunes kataloğu':'Sonuç bulunamadı.';
    const seen=new Set();
    for(const t of matches){if(!t.trackName||!t.artistName)continue;const key=norm(t.artistName)+'|'+norm(t.trackName);if(seen.has(key))continue;seen.add(key);
-    const card=document.createElement('div');card.className='track';card.style.cssText='display:block;padding:16px;margin:12px 0;border:1px solid #ffffff30;border-radius:16px;background:#211a30';
-    const h=document.createElement('h2');h.textContent=t.trackName;const p=document.createElement('p');p.textContent=t.artistName;if(t.artworkUrl100){const img=document.createElement('img');img.src=t.artworkUrl100.replace(/\\/\\d+x\\d+bb/, '/300x300bb');img.alt=t.collectionName||t.trackName;img.loading='lazy';img.style.cssText='width:100px;height:100px;object-fit:cover;border-radius:12px;float:left;margin:0 16px 10px 0';img.onerror=()=>img.remove();card.append(img)}
-    card.append(h,p,links(t.artistName+' '+t.trackName));card.style.overflow='hidden';out.append(card);
+    const card=document.createElement('div');card.className='track';card.style.cssText='display:block;padding:16px;margin:12px 0;border:1px solid #ffffff30;border-radius:16px;background:#211a30;overflow:hidden';
+    const top=document.createElement('div');top.style.cssText='display:flex;gap:16px;align-items:center;flex-wrap:wrap';
+    const info=document.createElement('div'),h=document.createElement('h2'),p=document.createElement('p');h.textContent=t.trackName;p.textContent=t.artistName;info.append(h,p);if(t.collectionName){const album=document.createElement('small');album.textContent=t.collectionName;info.append(album)}
+    top.append(artwork(t),info);card.append(top,links(t.artistName+' '+t.trackName));out.append(card);
    }
-  }catch(e){if(n!==seq||!out.isConnected)return;status.textContent='Kataloğa bağlanılamadı. Tekrar deneyebilir veya bağlantılardan arayabilirsin.';const b=document.createElement('button');b.textContent='Tekrar dene';b.onclick=()=>window.results(q);out.append(b,links(q))}
+  }catch(e){if(n!==seq||!out.isConnected)return;status.textContent='Kataloğa bağlanılamadı; kapaklar yüklenemedi.';const b=document.createElement('button');b.textContent='Tekrar dene';b.onclick=()=>window.results(q);out.append(b,links(q))}
  };
 })();
 </script></html>
