@@ -174,7 +174,7 @@ let title=artistTitles[a]||a, bioLang=lang;try{if(artistLinks[a]){let rr=await f
 const oldWorkspace=workspace;
 workspace=function(name){
  if(name==='Metronom'){show('workspace');let w=$('workspace');w.replaceChildren();let box=document.createElement('div');w.append(box);makeMetro(box);return}
- if(name==='Enstrümanlar'){show('workspace');let w=$('workspace');w.replaceChildren();let h=document.createElement('h1');h.textContent='Enstrümanlar';w.append(h);let g=document.createElement('div');g.className='tiles';instruments.forEach((v,i)=>g.append(photoTile(v,wikiNames[i],()=>{saved.main=v;localStorage.setItem(profileKey,JSON.stringify(saved));let map=Object.fromEntries((window.VoltuneInstrumentInfo||[]).map(([title,id])=>[title,id]));Object.assign(map,{'Akustik gitar':'guitar','Bas gitar':'bass','Ukulele':'ukulele','Elektro gitar':'electric'});if(map[v])location.href='tuner.html?instrument='+map[v];else alert(v+' seçildi. Bu enstrümanın akort desteği henüz yok.')})));w.append(g);return}
+
  if(name==='Ayarlar'){oldWorkspace(name);let w=$('workspace');let b=[...w.querySelectorAll('button')].find(x=>x.textContent==='Oturumu kapat');if(b)b.classList.add('logout');return}
  oldWorkspace(name);
 };
