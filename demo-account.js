@@ -52,7 +52,7 @@
       if(!p.email_verified || !/^[^@]+@gmail\.com$/i.test(p.email||'')) {
        busy=false;render();id('demoNotice').textContent=tr('Doğrulanmış bir Gmail hesabı kullanmalısın.','A verified Gmail account is required.');return;
       }
-      enter({name:p.name||p.email,email:p.email});busy=false;render(tr('Giriş başarılı.','Signed in.'));
+      enter({name:p.name||p.email,email:p.email,photo:p.picture||''});busy=false;render(tr('Giriş başarılı.','Signed in.'));
       id('demoNotice').textContent=tr('Oturum bu sayfa yenilenene kadar açık kalır.','Session lasts until this page is refreshed.');
      }catch{error();}
     }
