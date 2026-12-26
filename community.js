@@ -16,7 +16,7 @@ header.style.zIndex='2147483647';header.style.overflow='visible';header.style.is
 const toggle=document.createElement('button');toggle.textContent='⋯';toggle.setAttribute('aria-label',tr('Menü','Menu'));toggle.setAttribute('aria-expanded','false');toggle.style.fontSize='24px';toggle.type='button';toggle.style.cssText+=';position:relative;z-index:2;cursor:pointer;min-width:48px';
 const menu=document.createElement('div');menu.hidden=true;menu.style.cssText='position:absolute;right:0;top:100%;width:240px;background:#211a30;border:1px solid #ffffff40;border-radius:14px;padding:8px;box-shadow:0 12px 35px #0008;max-height:75vh;overflow:auto;z-index:2147483647;isolation:isolate';
 wrap.append(toggle,menu);
-const avatar=document.createElement('button');avatar.type='button';avatar.setAttribute('aria-label',tr('Hesabım','My account'));avatar.style.cssText='width:44px;height:44px;padding:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex-shrink:0;background:#342648';
+const avatar=document.createElement('button');avatar.type='button';avatar.setAttribute('aria-label',tr('Hesabım','My account'));avatar.style.cssText='width:64px;height:64px;padding:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex-shrink:0;background:#342648';
 function refreshAvatar(){avatar.replaceChildren();const photo=db.users[me].photo||profile?.photo;if(photo){const im=document.createElement('img');im.src=photo;im.alt='';im.style.cssText='width:100%;height:100%;object-fit:cover';im.onerror=()=>{avatar.textContent='👤'};avatar.append(im)}else avatar.textContent='👤'}
 avatar.onclick=()=>profileView();refreshAvatar();header.append(avatar,wrap);
 function close(){menu.hidden=true;toggle.setAttribute('aria-expanded','false')}
@@ -31,7 +31,7 @@ function followButton(w,kind,id){let map=kind==='artist'?db.artists:db.follows;l
 function profileView(id=me){let w=page(id===me?tr('Hesabım','My account'):tr('Kullanıcı profili','User profile'));let u=db.users[id];if(!u)return;
 if(u.photo){let im=el('img',null,w);im.src=u.photo;im.alt='';im.style.cssText='width:96px;height:96px;object-fit:cover;border-radius:50%'}
 el('h2',u.nick,w);el('p',u.bio||'',w);el('p',tr('Son aktif: ','Last active: ')+new Date(u.active).toLocaleString(),w);
-if(id!==me){followButton(w,'user',id);return}
+if(id!==me){followButton(w,'user',id);btn(w,tr('Takip isteği gönder','Send follow request'),()=>{db.requests??=[];if(!db.requests.some(r=>r.from===me&&r.to===id))db.requests.push({from:me,to:id});save()});return}
 let form=el('form',null,w);form.style.cssText='display:grid;gap:12px;max-width:500px';
 function field(label,val,tag='input'){let l=el('label',label,form),i=el(tag,null,l);i.value=val;i.style.cssText='display:block;width:100%;color:inherit;background:#211a30;padding:10px;border:1px solid #ffffff40;border-radius:8px';return i}
 let nick=field('Nickname',u.nick);nick.required=true;nick.maxLength=40;let bio=field(tr('Açıklama','Bio'),u.bio,'textarea');bio.maxLength=300;
@@ -41,6 +41,15 @@ form.onsubmit=async e=>{e.preventDefault();let photo=u.photo;if(file.files[0]){i
 btn(w,tr('Müzisyen bilgilerini düzenle','Edit musician details'),profilePage);
 btn(w,tr('Kullanıcıları keşfet','Discover users'),users);
 btn(w,tr('Takip ettiklerim','Following'),following);
+let panel=el('aside',null,null);panel.style.cssText='display:grid;gap:12px;align-content:start;padding:18px;border:1px solid #ffffff30;border-radius:16px;background:#211a30;min-width:0';
+let layout=el('div',null,null);layout.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,32%);gap:24px;align-items:start';
+let main=el('section',null,null);while(w.firstChild)main.append(w.firstChild);w.append(layout);layout.append(main,panel);
+el('h2',tr('Kullanıcı ara','Search users'),panel);let search=el('input',null,panel);search.placeholder=tr('Kullanıcı adı ara...','Search username...');search.style.cssText='width:100%;padding:10px;color:inherit;background:#342648;border-radius:8px';
+let results=el('div',null,panel);search.oninput=()=>{results.replaceChildren();let q=search.value.trim().toLowerCase();if(q)Object.keys(db.users).filter(id=>id!==me&&db.users[id].nick.toLowerCase().includes(q)).forEach(id=>btn(results,db.users[id].nick,()=>profileView(id)))};
+el('h2',tr('Takip istekleri','Follow requests'),panel);db.requests??=[];let incoming=db.requests.filter(r=>r.to===me);if(!incoming.length)el('p',tr('Bekleyen istek yok.','No pending requests.'),panel);incoming.forEach(r=>{btn(panel,tr('Kabul et','Accept')+' · '+(db.users[r.from]?.nick||r.from),()=>{db.follows[me]??=[];if(!db.follows[me].includes(r.from))db.follows[me].push(r.from);db.requests=db.requests.filter(x=>x!==r);save();profileView()})});
+el('h2',tr('Mesajlaşmalar','Messages'),panel);db.messages??=[];let msgs=db.messages.filter(m=>m.from===me||m.to===me);if(!msgs.length)el('p',tr('Henüz mesaj yok.','No messages yet.'),panel);msgs.forEach(m=>el('p',(db.users[m.from]?.nick||m.from)+': '+m.text,panel));
+let to=el('select',null,panel);let opt=el('option',tr('Kullanıcı seç','Select user'),to);opt.value='';Object.keys(db.users).filter(id=>id!==me).forEach(id=>{let o=el('option',db.users[id].nick,to);o.value=id});let msg=el('input',null,panel);msg.placeholder=tr('Mesaj yaz...','Write a message...');btn(panel,tr('Gönder','Send'),()=>{if(to.value&&msg.value.trim()){db.messages.push({from:me,to:to.value,text:msg.value.trim()});save();profileView()}});
+el('small',tr('Sosyal veriler şimdilik bu tarayıcıda saklanır.','Social data is currently stored in this browser.'),panel);
 }
 function users(){let w=page(tr('Kullanıcılar','Users'));let ids=Object.keys(db.users).filter(x=>x!==me);if(!ids.length)el('p',tr('Bu tarayıcıda başka profil yok. Kullanıcılar arası çevrimiçi takip için sunucu gerekiyor.','No other local profiles. Online following requires a server.'),w);ids.forEach(id=>btn(w,db.users[id].nick,()=>profileView(id)))}
 function following(){let w=page(tr('Takip ettiklerim','Following'));el('h2',tr('Kullanıcılar','Users'),w);(db.follows[me]||[]).forEach(id=>{if(db.users[id])btn(w,db.users[id].nick,()=>profileView(id))});el('h2',tr('Sanatçılar','Artists'),w);(db.artists[me]||[]).forEach(id=>btn(w,id,()=>artistPage(id)))}
