@@ -328,6 +328,7 @@ async function openArtistId(id,name){
  let back=document.createElement('button');back.textContent=artistMessage('Sanatçılar','Artists');back.onclick=artistList;w.append(back);
  let h=document.createElement('h1');h.textContent=name;w.append(h);
  let songs=document.createElement('button');songs.className='primary';songs.textContent=artistMessage('Şarkılarını göster','View songs');songs.onclick=()=>music(name);w.append(songs);
+ if(window.VoltuneCommunity)window.VoltuneCommunity.followButton(w,'artist',name);
  let body=document.createElement('div');body.className='bioContent';body.textContent=artistMessage('Biyografi yükleniyor…','Loading biography…');w.append(body);
  try{
  let e=await entity(id);if(!w.contains(body))return;h.textContent=artistLabel(e);
@@ -598,4 +599,4 @@ async function previewInstrument(inst,button){
  finally{button.disabled=false}
 }
 const previousShow=show;show=function(id){stopPreview();previousShow(id)};
-</script><script src="instrument-info.js?v=2"></script><script src="spotify-connect.js?v=1"></script></html>
+</script><script src="instrument-info.js?v=2"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=1"></script></html>
