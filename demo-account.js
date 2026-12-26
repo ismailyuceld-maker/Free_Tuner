@@ -63,4 +63,8 @@
  id('logout').onclick=()=>{profile=null;localStorage.removeItem('voltune-profile');render();dialog.close();};
  id('language').addEventListener('click',()=>render());
  render();
+ // Returning members skip the welcome screen; guests stay here.
+ if(profile && typeof profile.email==='string' && profile.email.trim()){
+  location.replace('studio.html');
+ }
 })();
