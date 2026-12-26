@@ -415,31 +415,25 @@ $('libraryOpen').onclick=()=>location.href='library.html';
 </script><script src="recorded-instruments.js?v=2"></script><script>
 let previewSource=null,previewGain=null,previewSeq=0;
 function stopPreview(){previewSeq++;if(previewSource){try{previewSource.stop()}catch{} previewSource.disconnect();previewSource=null}if(previewGain){previewGain.disconnect();previewGain=null}}
-// Original drum-kit demo: synthesized kick, snare, hi-hat and toms.
-function drumDemo(ctx){
+// Acoustic Pearl Master Studio samples by enoe, CC BY 3.0.
+const drumFiles={kick:'kick-01',snare:'snare-01',snare2:'snare-02',hat:'hihat-closed',open:'hihat-open',tom1:'tom-01',tom2:'tom-02',tom3:'tom-03',crash:'crash-01'};
+let drumCache=null;
+async function drumDemo(ctx,active){
+ if(!drumCache)drumCache=Promise.all(Object.entries(drumFiles).map(async ([k,v])=>{
+  const res=await fetch('https://oramics.github.io/sampled/DRUMS/pearl-master-studio/samples/'+v+'.wav');
+  if(!res.ok)throw Error('Drum sample unavailable');
+  return [k,await ctx.decodeAudioData(await res.arrayBuffer())];
+ })).then(Object.fromEntries).catch(e=>{drumCache=null;throw e});
+ const samples=await drumCache;if(!active())return null;
  const bus=ctx.createGain();bus.gain.value=.55;bus.connect(ctx.destination);
- const nodes=[], start=ctx.currentTime+.04, beat=60/105;
- const noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.3),ctx.sampleRate);
- const samples=noise.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
- function tone(t,f,end,d,v){
-  const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);
-  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(bus);o.start(t);o.stop(t+d+.01);nodes.push(o);
- }
- function hiss(t,frequency,d,v){
-  const n=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();n.buffer=noise;f.type='highpass';f.frequency.value=frequency;
-  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(bus);n.start(t);n.stop(t+d+.01);nodes.push(n);
- }
- const kick=t=>tone(t,145,45,.19,.8),snare=t=>{tone(t,190,95,.10,.23);hiss(t,1300,.16,.48)},hat=t=>hiss(t,6500,.055,.15),tom=(t,f)=>tone(t,f,f*.55,.18,.38);
- for(let bar=0;bar<2;bar++){
-  const b=start+bar*4*beat;
-  for(let i=0;i<8;i++)hat(b+i*beat/2);
-  kick(b);kick(b+1.5*beat);kick(b+2.5*beat);snare(b+beat);snare(b+3*beat);
- }
- const fill=start+8*beat;for(let i=0;i<8;i++)tom(fill+i*beat/2,[240,210,180,150][Math.floor(i/2)]);
- kick(fill+4*beat);hiss(fill+4*beat,4200,.28,.25);
- let ended=false;const finish=()=>{if(ended)return;ended=true;bus.disconnect()};
- const last=nodes[nodes.length-1];last.onended=finish;
- return {stop(){for(const n of nodes){try{n.stop()}catch{}}finish()},disconnect(){finish()}};
+ const nodes=[],start=ctx.currentTime+.06,beat=60/105;
+ let closed=false;function close(){if(!closed){closed=true;bus.disconnect()}}
+ function hit(k,t,v=1){const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=samples[k];g.gain.value=v;src.connect(g).connect(bus);src.start(start+t*beat);nodes.push(src);src.onended=()=>{src.disconnect();g.disconnect()};}
+ for(let bar=0;bar<2;bar++){let t=bar*4;for(let i=0;i<8;i++)hit('hat',t+i*.5,i%2?.55:.75);hit('kick',t);hit('kick',t+1.5);hit('kick',t+2.5);hit('snare',t+1);hit('snare2',t+3);}
+ ['snare','snare2','tom1','tom1','tom2','tom2','tom3','tom3'].forEach((k,i)=>hit(k,8+i*.5,.85));
+ hit('kick',12);hit('crash',12,.8);
+ const last=nodes[nodes.length-1];last.onended=()=>{last.disconnect();close()};
+ return {stop(){nodes.forEach(n=>{try{n.stop()}catch{}});close()},disconnect:close};
 }
 // Electric guitar phrase arranged from recorded clean-guitar samples.
 async function electricDemo(ctx,active){
@@ -463,7 +457,7 @@ async function electricDemo(ctx,active){
 }
 async function previewInstrument(inst,button){
  stopPreview();const seq=previewSeq;button.disabled=true;const original=button.textContent;button.textContent=lang==='en'?'Loading…':'Yükleniyor…';
- try{ctx??=new AudioContext();await ctx.resume();if(seq!==previewSeq)return;if(inst==='drums'){previewSource=drumDemo(ctx);button.textContent=original;return}if(inst==='electric'){const demo=await electricDemo(ctx,()=>seq===previewSeq);if(demo&&seq===previewSeq){previewSource=demo;button.textContent=original}return} const sample=await window.VoltuneRecorded.get(ctx,inst,440);if(seq!==previewSeq)return;if(!sample)throw Error('Sample unavailable');const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=sample.buffer;src.playbackRate.value=sample.rate;gain.gain.value=.35;src.connect(gain).connect(ctx.destination);previewSource=src;previewGain=gain;src.onended=()=>{src.disconnect();gain.disconnect();if(previewSource===src){previewSource=null;previewGain=null}};src.start();button.textContent=original}
+ try{ctx??=new AudioContext();await ctx.resume();if(seq!==previewSeq)return;if(inst==='drums'){const demo=await drumDemo(ctx,()=>seq===previewSeq);if(demo&&seq===previewSeq){previewSource=demo;button.textContent=original}return}if(inst==='electric'){const demo=await electricDemo(ctx,()=>seq===previewSeq);if(demo&&seq===previewSeq){previewSource=demo;button.textContent=original}return} const sample=await window.VoltuneRecorded.get(ctx,inst,440);if(seq!==previewSeq)return;if(!sample)throw Error('Sample unavailable');const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=sample.buffer;src.playbackRate.value=sample.rate;gain.gain.value=.35;src.connect(gain).connect(ctx.destination);previewSource=src;previewGain=gain;src.onended=()=>{src.disconnect();gain.disconnect();if(previewSource===src){previewSource=null;previewGain=null}};src.start();button.textContent=original}
  catch(e){button.textContent=lang==='en'?'Sound unavailable · retry':'Ses yüklenemedi · tekrar dene'}
  finally{button.disabled=false}
 }
