@@ -81,6 +81,9 @@ if(name==='Ayarlar'){const version=document.createElement('section');version.sty
 if(name==='Enstrümanlar'){
  const data=window.VoltuneInstrumentInfo||[];
  const en=lang==='en';let p=document.createElement('p');p.textContent=en?'Select an instrument to explore its features.':'Özelliklerini görmek için bir enstrüman seç.';w.append(p);
+ const family=document.createElement('select');family.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:10px';
+ const families={guitars:['electric','guitar','classical','bass','ukulele','mandolin','banjo'],bowed:['violin','viola','cello','doublebass'],traditional:['baglama','oud','qanun','ney'],wind:['sax','trumpet','flute','clarinet'],keys:['piano','accordion'],percussion:['drums','darbuka'],harp:['harp']};
+ for(const [v,t] of [['all',en?'All instruments':'Tüm enstrümanlar'],['guitars',en?'Plucked strings':'Mızraplı / telli'],['bowed',en?'Bowed strings':'Yaylılar'],['traditional',en?'Traditional instruments':'Geleneksel çalgılar'],['wind',en?'Wind instruments':'Üflemeliler'],['keys',en?'Keyboard instruments':'Tuşlular'],['percussion',en?'Percussion':'Vurmalılar'],['harp',en?'Harp':'Arp']]){const o=document.createElement('option');o.value=v;o.textContent=t;family.append(o);}w.append(family);
  const grid=document.createElement('div');grid.className='tiles';w.append(grid);
  const panel=document.createElement('article');panel.id='instrumentPreview';panel.style.cssText='margin:24px 0;padding:20px;border:1px solid #ffffff40;border-radius:18px;background:#211a30';panel.hidden=true;
  data.forEach((item,i)=>{const [title,id]=item;grid.append(photoTile(title,wikiNames[i],()=>{
@@ -115,13 +118,13 @@ if(name==='Enstrümanlar'){
     const translations={'Markalar':'Brands','Türler':'Types','Gövde ağaçları':'Body woods','Sap ve klavye':'Neck and fretboard','Manyetikler':'Pickups','Müzik türleri':'Music genres','Ağaçlar':'Woods'};
     const english={electric:['Fender, Gibson, Ibanez, ESP, Jackson, Schecter, PRS','Stratocaster, Telecaster, Les Paul, SG and modern metal guitars','Alder, mahogany, ash and basswood','Maple or mahogany neck; rosewood, ebony or maple fretboard','Single coil, humbucker and active pickups','Rock, metal, blues, jazz and pop'],guitar:['Yamaha, Taylor, Martin, Gibson, Fender, Cort','Dreadnought, concert, jumbo and electro-acoustic','Spruce or cedar top; mahogany, rosewood or maple back and sides','Pop, folk, country and rock'],classical:['Yamaha, Cordoba, Alhambra, Admira','Classical, flamenco and electro-classical','Spruce or cedar top; mahogany, cypress or rosewood back and sides','Classical, flamenco and Latin music'],bass:['Fender, Ibanez, Music Man, Yamaha, Warwick, ESP','Four, five or six strings; fretted or fretless','Alder, ash, basswood or mahogany body; maple neck is common','Metal, rock, funk, jazz and pop']};
     details[id].forEach(([label,value],j)=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=(en?translations[label]:label)+': ';p.append(b,document.createTextNode(en?english[id][j]:value));section.append(p)});
-    section.className='guitar-guide';detailsColumn.append(section);detailsColumn.append(guitarCatalog(en));
+    section.className='guitar-guide';detailsColumn.append(section);detailsColumn.append(guitarCatalog(en,id));
    }
    let play=document.createElement('button');play.textContent='▶ Sesi dinle';play.onclick=()=>previewInstrument(id,play);panel.append(play);
    let solo=document.createElement('button');solo.textContent=en?'♫ Play solo':'♫ Solo dinle';solo.style.marginLeft='10px';solo.onclick=()=>playInstrumentSolo(id,solo);panel.append(solo);
    
    panel.scrollIntoView({behavior:'smooth',block:'nearest'});
- }));});w.append(panel);return}
+ }));});family.onchange=()=>{Array.from(grid.children).forEach((el,i)=>{el.style.display=family.value==='all'||families[family.value]?.includes(data[i]?.[1])?'':'none'});panel.hidden=true;};w.append(panel);return}
 if(name==='Metronom'){w.innerHTML+='<label>Tempo (BPM)</label><input id="bpm" type="number" min="30" max="300" value="100"><p><button class="primary" id="beat">Başlat</button> <span class="meter" id="pulse">●</span></p>';let running=false,mt;const tick=()=>{clickSound();$('pulse').style.opacity=1;$('pulse').animate([{opacity:1},{opacity:.25}],200)};const stop=()=>{clearInterval(mt);running=false;if($('beat'))$('beat').textContent='Başlat'};stopBeat=stop;$('beat').onclick=()=>{if(running){stop();return}running=true;$('beat').textContent='Durdur';tick();mt=setInterval(tick,60000/Math.max(30,Math.min(300,+$('bpm').value||100)))};}}
 let stopBeat=()=>{};const originalShow=show;show=function(id){stopBeat();originalShow(id)};
 let ctx;function clickSound(){ctx??=new AudioContext();ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=950;g.gain.setValueAtTime(.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.06);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.07)}
@@ -645,7 +648,7 @@ async function previewInstrument(inst,button){
 }
 const previousShow=show;show=function(id){stopPreview();stopSongPlayback();previousShow(id)};
 
-function guitarCatalog(en){
+function guitarCatalog(en,selectedType){
  const root=document.createElement('section');root.className='guitar-catalog';
  const h=document.createElement('h3');h.textContent=en?'Guitar model catalog':'Gitar model kataloğu';root.append(h);
  const groups=[
@@ -718,6 +721,7 @@ function guitarCatalog(en){
  const filter=document.createElement('select');filter.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:10px';
  for(const [v,t] of [['all',en?'All guitar types':'Tüm gitar türleri'],['bass',en?'Bass guitars':'Bas gitarlar'],['electric',en?'Electric guitars':'Elektro gitarlar'],['acoustic',en?'Acoustic guitars':'Akustik gitarlar'],['classical',en?'Classical guitars':'Klasik gitarlar'],['other',en?'Other / check type':'Diğer / türü kontrol edilecek']]){const o=document.createElement('option');o.value=v;o.textContent=t;filter.append(o);}
  root.insertBefore(filter,input);
+ if(['bass','electric','guitar','classical'].includes(selectedType)){filter.value=selectedType==='guitar'?'acoustic':selectedType;}
  
  let limit=12;
  const catalogBody=document.createElement('div');root.append(catalogBody);
