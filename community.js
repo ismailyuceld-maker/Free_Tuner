@@ -63,7 +63,8 @@ async function searchUsers(){
  const status=el('p',tr('Aranıyor...','Searching...'),results);
  try{
  if(!token||expiry<=Date.now()){status.textContent=tr('Çevrimiçi arama için Google hesabını bağla.','Connect Google to search online.');btn(results,tr('Google ile bağlan','Connect Google'),async()=>{try{await connect();await syncUser();searchUsers()}catch(e){status.textContent=errorText(e)}});return}
- const data=await api('/users/search?q='+encodeURIComponent(q));if(seq!==searchSeq)return;
+ if(!own)await syncUser();
+ const data=await api('/users/search?q='+encodeURIComponent(q.replace(/^@/,'')));if(seq!==searchSeq)return;
  results.replaceChildren();const matches=(data.users||[]).filter(u=>u.id!==own?.id);
  if(!matches.length){el('p',tr('Kullanıcı bulunamadı.','No users found.'),results);return}
  matches.forEach(u=>btn(results,u.display_name||u.username,async()=>{
@@ -137,7 +138,7 @@ async function openChat(u){
  async function refresh(){if(busy||current!==u)return;busy=true;try{const r=await api('/messages?userId='+encodeURIComponent(u.id));if(current!==u)return;const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<40;list.replaceChildren();r.messages.forEach(m=>{const p=el('p',m.content,list);p.style.cssText='padding:8px;border-radius:8px;background:#342648;white-space:pre-wrap';if(m.sender_id===own?.id)p.style.background='#4b3765'});if(atBottom)list.scrollTop=list.scrollHeight;status.textContent=''}catch(e){status.textContent=errorText(e)}finally{busy=false}}
  form.onsubmit=async e=>{e.preventDefault();const content=input.value.trim();if(!content)return;send.disabled=true;try{await api('/messages',{receiver_id:u.id,content});input.value='';await refresh()}catch(err){status.textContent=errorText(err)}finally{send.disabled=false}};
  await refresh();
- const timer=setInterval(()=>{if(current!==u||!list.isConnected){clearInterval(timer);return}if(messageBox.open)refresh()},5000);
+ const timer=setInterval(()=>{if(current!==u||!list.isConnected){clearInterval(timer);return}if(!mobile.matches ? messageBox.open : messageBox.isConnected && messageBox.open)refresh()},5000);
 }
 messageBox.addEventListener('toggle',()=>{if(messageBox.open)loadChats()});
 tile.onclick=()=>{const w=page(tr('Mesajlaşmalar','Messages'));btn(w,tr('← Hesabıma dön','← Back to my account'),()=>profileView());messageBox.style.display='block';messageBox.open=true;w.append(messageBox);loadChats()};
