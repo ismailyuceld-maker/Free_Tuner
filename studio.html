@@ -743,8 +743,8 @@ function guitarCatalog(en,selectedType){
   catalogBody.hidden=true;detail.hidden=false;detail.replaceChildren();
   const back=document.createElement('button');back.textContent=en?'← Back to catalog':'← Kataloğa dön';back.onclick=()=>{detail.hidden=true;catalogBody.hidden=false};detail.append(back);
   const heading=document.createElement('h2');heading.textContent=brandOnly?x.brand:x.brand+' '+x.model;detail.append(heading);
-  const photoEl=document.createElement('img');photoEl.alt=heading.textContent;photoEl.style.cssText='max-width:100%;max-height:320px;object-fit:contain;border-radius:12px';photoEl.hidden=true;detail.append(photoEl);
-  putPhoto(photoEl,brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar');
+  const photoEl=document.createElement('img');photoEl.alt=heading.textContent;photoEl.style.cssText='max-width:100%;max-height:320px;object-fit:contain;border-radius:12px';photoEl.hidden=false;photoEl.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" rx="12" fill="#282039"/><text x="120" y="108" text-anchor="middle" font-size="76">🎸</text></svg>');detail.append(photoEl);
+  photo(brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar').then(url=>{if(url){const probe=new Image();probe.onload=()=>{photoEl.src=url};probe.src=url;}});
   const info=document.createElement('p');info.textContent=brandOnly?(en?'Guitar brand. Explore its models below.':'Gitar markası. Modellerini aşağıdan inceleyebilirsin.'):(en?'Guitar model by ':'Gitar markası: ')+x.brand;detail.append(info);
   const link=document.createElement('a');link.href='https://en.wikipedia.org/w/index.php?search='+encodeURIComponent(brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar');link.target='_blank';link.rel='noopener';link.textContent=en?'Research on Wikipedia':'Wikipedia üzerinde araştır';detail.append(link);
   const bio=document.createElement('div');bio.className='catalog-biography';detail.append(bio);
@@ -810,4 +810,4 @@ function guitarCatalog(en,selectedType){
  filter.onchange=()=>{limit=12;render()};input.oninput=()=>{limit=12;render()};more.onclick=()=>{limit+=12;render()};render();return root;
 }
 
-</script><script src="other-instrument-catalog.js?v=2"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
+</script><script src="other-instrument-catalog.js?v=4"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
