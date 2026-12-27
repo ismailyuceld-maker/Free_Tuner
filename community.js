@@ -60,23 +60,74 @@ let results=el('div',null,panel);function normalize(s){return String(s||'').toLo
 function searchUsers(){results.replaceChildren();let q=normalize(search.value);if(!q)return;let current=read();db.users=current.users||db.users;let matches=Object.keys(db.users).filter(id=>id!==me&&[db.users[id].nick,db.users[id].name].some(v=>normalize(v).includes(q)));if(!matches.length){el('p',tr('Bu tarayıcıda eşleşen kullanıcı bulunamadı.','No matching user in this browser.'),results);return}matches.forEach(id=>btn(results,db.users[id].nick+' · '+(db.users[id].name||''),()=>profileView(id)))}
 search.oninput=searchUsers;search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchUsers()}};
 el('h2',tr('Takip istekleri','Follow requests'),panel);db.requests??=[];let incoming=db.requests.filter(r=>r.to===me);if(!incoming.length)el('p',tr('Bekleyen istek yok.','No pending requests.'),panel);incoming.forEach(r=>{btn(panel,tr('Kabul et','Accept')+' · '+(db.users[r.from]?.nick||r.from),()=>{db.follows[me]??=[];if(!db.follows[me].includes(r.from))db.follows[me].push(r.from);db.requests=db.requests.filter(x=>x!==r);save();profileView()})});
-const messageBox=el('details',null,panel);messageBox.style.cssText='min-width:0;border:1px solid #ffffff30;border-radius:10px;padding:10px';const summary=el('summary',tr('Mesajlaşmalar','Messages'),messageBox);summary.style.cssText='cursor:pointer;font-weight:600;';const messageList=el('div',null,messageBox);messageList.style.cssText='max-height:220px;overflow-y:auto;overflow-wrap:anywhere;';const composer=el('div',null,messageBox);composer.style.cssText='display:grid;gap:8px;margin-top:8px;min-width:0';db.messages??=[];let msgs=db.messages.filter(m=>m.from===me||m.to===me);if(!msgs.length)el('p',tr('Henüz mesaj yok.','No messages yet.'),messageList);msgs.forEach(m=>el('p',(db.users[m.from]?.nick||m.from)+': '+m.text,messageList));
-let to=el('select',null,composer);let opt=el('option',tr('Kullanıcı seç','Select user'),to);opt.value='';Object.keys(db.users).filter(id=>id!==me).forEach(id=>{let o=el('option',db.users[id].nick,to);o.value=id});let msg=el('input',null,composer);msg.placeholder=tr('Mesaj yaz...','Write a message...');btn(composer,tr('Gönder','Send'),()=>{if(to.value&&msg.value.trim()){db.messages.push({from:me,to:to.value,text:msg.value.trim()});save();profileView()}});
-// On phones, open messages in the workspace; keep the desktop panel unchanged.
-const mobileMessages=window.matchMedia('(max-width: 720px)');
-const mobileTile=el('button',tr('Mesajlaşmalar','Messages'),panel);
-mobileTile.type='button';mobileTile.style.cssText='width:100%;text-align:left;padding:12px;border:1px solid #ffffff40;border-radius:10px;cursor:pointer';
-const messageHome=document.createComment('messages position');messageBox.before(messageHome);
-function syncMessages(){
- if(mobileMessages.matches){messageBox.hidden=true;messageBox.style.display='none';mobileTile.hidden=false;mobileTile.style.display='block'}
- else {messageBox.hidden=false;messageBox.style.display='';mobileTile.hidden=true;mobileTile.style.display='none'}
+// Online messaging. Authentication is verified by the Worker, never by localStorage.
+const apiBase='https://voltune-api.ismailyuceld.workers.dev';
+const messageBox=el('details',null,panel);
+messageBox.style.cssText='min-width:0;border:1px solid #ffffff30;border-radius:10px;padding:10px';
+el('summary',tr('Mesajlaşmalar','Messages'),messageBox);
+const chat=el('div',null,messageBox);
+chat.style.cssText='display:grid;gap:10px;min-width:0;overflow-wrap:anywhere';
+const mobile=window.matchMedia('(max-width: 720px)');
+const tile=el('button',tr('Mesajlaşmalar','Messages'),panel);
+tile.type='button';
+function syncMobile(){messageBox.style.display=mobile.matches?'none':'';tile.style.display=mobile.matches?'block':'none'}
+syncMobile();mobile.addEventListener('change',syncMobile);
+let current=null, token='', expiry=0, own=null;
+try{const t=JSON.parse(sessionStorage.getItem('voltune-api-token')||'null');if(t&&t.email===profile?.email&&t.expiry>Date.now()){token=t.token;expiry=t.expiry}}catch{}
+async function api(path,body){
+ if(!token||expiry<=Date.now())throw Error(tr('Google ile tekrar bağlanmalısın.','Reconnect with Google.'));
+ const res=await fetch(apiBase+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await res.json();if(!res.ok)throw Error(data.error||'API error');return data;
 }
-mobileTile.onclick=()=>{const w=page(tr('Mesajlaşmalar','Messages'));btn(w,tr('← Hesabıma dön','← Back to my account'),()=>profileView());messageBox.hidden=false;messageBox.style.display='block';messageBox.open=true;w.append(messageBox)};
-syncMessages();
-const observer=new MutationObserver(()=>{if(!panel.isConnected){mobileMessages.removeEventListener('change',syncMessages);observer.disconnect()}});
-observer.observe(document.getElementById('workspace'),{childList:true,subtree:true});
-mobileMessages.addEventListener('change',syncMessages);
-el('small',tr('Sosyal veriler şimdilik bu tarayıcıda saklanır.','Social data is currently stored in this browser.'),panel);
+async function connect(){
+ if(!profile?.email)throw Error(tr('Önce Google ile giriş yap.','Sign in with Google first.'));
+ if(!window.google?.accounts?.oauth2)await new Promise((resolve,reject)=>{let sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=resolve;sc.onerror=reject;document.head.append(sc)});
+ return new Promise((resolve,reject)=>{
+ const client=google.accounts.oauth2.initTokenClient({client_id:'1088844989-jtl3qbbdlbuub6mfbpcjsb3gtk6kqaqs.apps.googleusercontent.com',scope:'openid email profile',error_callback:reject,callback:async r=>{
+ try{if(!r.access_token)throw Error('Google');token=r.access_token;expiry=Date.now()+Math.max(0,Number(r.expires_in||3600)-60)*1000;
+ const info=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+token}}).then(x=>x.json());
+ if(info.email!==profile.email){token='';throw Error(tr('Aynı Google hesabını seç.','Select the same Google account.'))}
+ sessionStorage.setItem('voltune-api-token',JSON.stringify({token,expiry,email:profile.email}));resolve();
+ }catch(e){reject(e)}
+ }});client.requestAccessToken({prompt:'select_account'});
+ });
+}
+async function syncUser(){
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(profile.email.toLowerCase())))).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16);
+ const data=await api('/users/sync',{username:'v_'+hash,display_name:db.users[me].nick||profile.name});own=data.user;
+}
+function errorText(e){return e?.message||tr('Bağlantı kurulamadı.','Connection failed.')}
+async function loadChats(){
+ chat.replaceChildren();current=null;
+ try{
+ if(!token||expiry<=Date.now())throw Error(tr('Google hesabını bağla.','Connect your Google account.'));
+ await syncUser();
+ const data=await api('/conversations');
+ el('p',tr('Sohbetler','Conversations'),chat);
+ if(!data.conversations.length)el('p',tr('Henüz mesaj yok. Kullanıcı arayarak başla.','No messages yet. Search for a user.'),chat);
+ data.conversations.forEach(u=>btn(chat,u.display_name||u.username,()=>openChat(u)));
+ const input=el('input',null,chat);input.placeholder=tr('Kullanıcı ara...','Search users...');
+ const found=el('div',null,chat);
+ let seq=0;input.oninput=async()=>{const n=++seq;found.replaceChildren();if(!input.value.trim())return;try{const r=await api('/users/search?q='+encodeURIComponent(input.value.trim()));if(n!==seq)return;r.users.forEach(u=>btn(found,u.display_name||u.username,()=>openChat(u)))}catch(e){found.textContent=errorText(e)}};
+ }catch(e){el('p',errorText(e),chat);btn(chat,tr('Google ile bağlan','Connect Google'),async()=>{try{await connect();await loadChats()}catch(err){chat.textContent=errorText(err)}})}
+}
+async function openChat(u){
+ current=u;chat.replaceChildren();btn(chat,tr('← Sohbetler','← Conversations'),loadChats);
+ el('h3',u.display_name||u.username,chat);
+ const list=el('div',null,chat);list.style.cssText='max-height:300px;overflow:auto;display:grid;gap:6px';
+ const form=el('form',null,chat);form.style.cssText='display:grid;gap:8px';
+ const input=el('input',null,form);input.placeholder=tr('Mesaj yaz...','Write a message...');input.maxLength=2000;input.required=true;
+ const send=el('button',tr('Gönder','Send'),form);send.type='submit';
+ const status=el('small','',chat);
+ let busy=false;
+ async function refresh(){if(busy||current!==u)return;busy=true;try{const r=await api('/messages?userId='+encodeURIComponent(u.id));if(current!==u)return;const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<40;list.replaceChildren();r.messages.forEach(m=>{const p=el('p',m.content,list);p.style.cssText='padding:8px;border-radius:8px;background:#342648;white-space:pre-wrap';if(m.sender_id===own?.id)p.style.background='#4b3765'});if(atBottom)list.scrollTop=list.scrollHeight;status.textContent=''}catch(e){status.textContent=errorText(e)}finally{busy=false}}
+ form.onsubmit=async e=>{e.preventDefault();const content=input.value.trim();if(!content)return;send.disabled=true;try{await api('/messages',{receiver_id:u.id,content});input.value='';await refresh()}catch(err){status.textContent=errorText(err)}finally{send.disabled=false}};
+ await refresh();
+ const timer=setInterval(()=>{if(current!==u||!list.isConnected){clearInterval(timer);return}if(messageBox.open)refresh()},5000);
+}
+messageBox.addEventListener('toggle',()=>{if(messageBox.open)loadChats()});
+tile.onclick=()=>{const w=page(tr('Mesajlaşmalar','Messages'));btn(w,tr('← Hesabıma dön','← Back to my account'),()=>profileView());messageBox.style.display='block';messageBox.open=true;w.append(messageBox);loadChats()};
+el('small',tr('Takip ve profil ayarları şimdilik bu tarayıcıda saklanır.','Following and profile settings are currently stored in this browser.'),panel);
 }
 function users(){let w=page(tr('Kullanıcılar','Users'));let ids=Object.keys(db.users).filter(x=>x!==me);if(!ids.length)el('p',tr('Bu tarayıcıda başka profil yok. Kullanıcılar arası çevrimiçi takip için sunucu gerekiyor.','No other local profiles. Online following requires a server.'),w);ids.forEach(id=>btn(w,db.users[id].nick,()=>profileView(id)))}
 function following(){let w=page(tr('Takip ettiklerim','Following'));el('h2',tr('Kullanıcılar','Users'),w);(db.follows[me]||[]).forEach(id=>{if(db.users[id])btn(w,db.users[id].nick,()=>profileView(id))});el('h2',tr('Sanatçılar','Artists'),w);(db.artists[me]||[]).forEach(id=>btn(w,id,()=>artistPage(id)))}
