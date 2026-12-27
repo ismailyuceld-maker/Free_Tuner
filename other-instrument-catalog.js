@@ -50,9 +50,6 @@ function otherInstrumentCatalog(en,id){
  input.oninput=render;render();return root;
 }
 function catalogImage(img,query,id){
- const icons={ukulele:'🎸',violin:'🎻',viola:'🎻',cello:'🎻',doublebass:'🎻',baglama:'🪕',oud:'🪕',mandolin:'🪕',banjo:'🪕',piano:'🎹',qanun:'🎶',ney:'🪈',sax:'🎷',trumpet:'🎺',flute:'🪈',clarinet:'🎶',drums:'🥁',darbuka:'🥁',harp:'🎶',accordion:'🪗'};
- const glyph=icons[id]||'🎵';
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" rx="14" fill="#282039"/><text x="120" y="105" text-anchor="middle" font-size="76">'+glyph+'</text></svg>';
- img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);img.hidden=false;
- photo(query).then(url=>{if(!url)return;const probe=new Image();probe.onload=()=>{img.src=url;img.dataset.imageKind='photo'};probe.onerror=()=>{};probe.src=url;});
+ img.hidden=true;
+ photo(query).then(url=>{if(!url)return;const probe=new Image();probe.onload=()=>{img.src=url;img.hidden=false;img.dataset.imageKind='photo'};probe.onerror=()=>{};probe.src=url;});
 }
