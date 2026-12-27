@@ -259,6 +259,10 @@ async function photo(name){
    const data=await response.json();const pages=Object.values(data.query?.pages||{});
    for(const p of pages){const u=p.thumbnail?.source||p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url;if(u&&/^https:\/\//.test(u))return u;}
   }catch{}}
+  try{
+   const res=await fetch('https://api.openverse.org/v1/images/?page_size=8&q='+encodeURIComponent(clean),{signal:AbortSignal.timeout(8000)});
+   if(res.ok){const data=await res.json();for(const item of data.results||[]){if(item.thumbnail&&/^https:\/\//.test(item.thumbnail))return item.thumbnail;}}
+  }catch{}
   return '';
  })().then(url=>{if(!url)delete photoCache[name];return url});return photoCache[name];
 }
