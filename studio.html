@@ -89,7 +89,7 @@ if(name==='Enstrümanlar'){
  data.forEach((item,i)=>{const [title,id]=item;grid.append(photoTile(title,wikiNames[i],()=>{
    panel.hidden=false;panel.replaceChildren();
    let h=document.createElement('h2');h.textContent=trEn[title]&&en?trEn[title]:title;panel.append(h);
-   let im=document.createElement('img');im.className='bioPhoto';im.alt=title;im.hidden=true;putPhoto(im,wikiNames[i]);
+   let im=document.createElement('img');im.className='bioPhoto';im.alt=title;im.hidden=true;putPhoto(im,id==='electric'?'Kiesel Hyperdrive guitar':wikiNames[i]);
    const layout=document.createElement('div');layout.className='instrument-detail-layout';
    const photo=document.createElement('div');photo.className='instrument-detail-photo';photo.append(im);
    const detailsColumn=document.createElement('div');detailsColumn.className='instrument-detail-info';
