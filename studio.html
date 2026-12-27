@@ -94,6 +94,15 @@ if(name==='Enstrümanlar'){
    for(const [label,value] of [['Tür',item[2]],['Bilgi',item[3]],['Özellikler',item[4]]]){
      let p=document.createElement('p');let strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));detailsColumn.append(p);
    }
+   const history=window.VoltuneHistory?.[id];
+   if(history){
+    const section=document.createElement('section');section.style.cssText='margin:16px 0;padding:16px;border-radius:12px;background:#ffffff0d';
+    const h=document.createElement('h3');h.textContent=en?'History and types':'Tarihçe ve türler';section.append(h);
+    for(const [label,value] of [[en?'History':'Tarihçe',en?history.en:history.tr],[en?'Types / examples':'Türler / örnekler',history.types],[en?'Genres':'Müzik türleri',history.genres]]){
+     const p=document.createElement('p');const b=document.createElement('strong');b.textContent=label+': ';p.append(b,document.createTextNode(value));section.append(p);
+    }
+    detailsColumn.append(section);
+   }
    if(['electric','guitar','classical','bass'].includes(id)){
     const details={
      electric:[['Markalar','Fender, Gibson, Ibanez, ESP, Jackson, Schecter, PRS'],['Türler','Stratocaster, Telecaster, Les Paul, SG ve modern metal gitarları'],['Gövde ağaçları','Kızılağaç (alder), maun (mahogany), dişbudak (ash), ıhlamur (basswood)'],['Sap ve klavye','Akçaağaç (maple), maun; klavyede gül ağacı (rosewood), abanoz (ebony) veya akçaağaç'],['Manyetikler','Single coil, humbucker ve aktif manyetikler'],['Müzik türleri','Rock, metal, blues, caz ve pop']],
@@ -770,4 +779,4 @@ function guitarCatalog(en){
  input.oninput=()=>{limit=12;render()};more.onclick=()=>{limit+=12;render()};render();return root;
 }
 
-</script><script src="instrument-info.js?v=3"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
+</script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
