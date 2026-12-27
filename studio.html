@@ -244,10 +244,21 @@ function openSpotifyApp(term){
 const wikiNames=['Electric guitar','Acoustic guitar','Classical guitar','Bass guitar','Ukulele','Violin','Viola','Cello','Double bass','Bağlama','Oud','Mandolin','Banjo','Piano','Kanun (instrument)','Ney','Saxophone','Trumpet','Flute','Clarinet','Drum kit','Goblet drum','Harp','Accordion'];
 const photoCache={};
 const artistTitles={'Skillet':'Skillet (band)','Metallica':'Metallica','Nirvana':'Nirvana (band)','Slipknot':'Slipknot (band)','Duman':'Duman (band)','maNga':'Manga (band)','Mor ve Ötesi':'Mor ve Ötesi','Pink Floyd':'Pink Floyd','Iron Maiden':'Iron Maiden','Muse':'Muse (band)','Linkin Park':'Linkin Park','Queen':'Queen (band)','Şebnem Ferah':'Şebnem Ferah','Teoman':'Teoman (singer)','Pentagram':'Pentagram (Turkish band)','Radiohead':'Radiohead','AC/DC':'AC/DC','Guns N’ Roses':'Guns N’ Roses','The Beatles':'The Beatles','Korn':'Korn','System of a Down':'System of a Down'};
+// Known Commons photographs; file pages provide attribution and licensing.
+const instrumentPhotoFiles={
+ 'Violin':'Violin_VL100.png','Viola':'Bratsche.jpg','Cello':'Cello_front_side.jpg',
+ 'Double bass':'208182066_eabbe492c2_o.png','Flute':'Flute_d%27amour.jpg',
+ 'Clarinet':'BflatClarinet_wide.jpg','Trumpet':'Trumpet,_B_flat_-1623.jpg',
+ 'Piano':'Steinway_%26_Sons_concert_grand_piano,_model_D-274,_manufactured_at_Steinway%27s_factory_in_Hamburg,_Germany_cropped.jpg'
+};
+const instrumentPhotoAliases={'Keman':'Violin','Viyola':'Viola','Çello':'Cello','Kontrbas':'Double bass','Flüt':'Flute','Klarnet':'Clarinet','Trompet':'Trumpet','Piyano':'Piano'};
 async function photo(name){
  if(!name)return '';
  if(!photoCache[name])photoCache[name]=(async()=>{
   const title=artistTitles[name]||name;
+  const key=instrumentPhotoAliases[title]||title;
+  const known=instrumentPhotoFiles[key];
+  if(known)return 'https://commons.wikimedia.org/wiki/Special:FilePath/'+known+'?width=800';
   const clean=title.replace(/\s+guitar$/i,' guitar');
   const urls=[
    'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=800&titles='+encodeURIComponent(clean),
@@ -810,4 +821,4 @@ function guitarCatalog(en,selectedType){
  filter.onchange=()=>{limit=12;render()};input.oninput=()=>{limit=12;render()};more.onclick=()=>{limit+=12;render()};render();return root;
 }
 
-</script><script src="other-instrument-catalog.js?v=4"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
+</script><script src="other-instrument-catalog.js?v=5"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
