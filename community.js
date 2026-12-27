@@ -43,7 +43,18 @@ btn(w,tr('Kullanıcıları keşfet','Discover users'),users);
 btn(w,tr('Takip ettiklerim','Following'),following);
 let panel=el('aside',null,null);panel.style.cssText='display:grid;gap:12px;align-content:start;padding:18px;border:1px solid #ffffff30;border-radius:16px;background:#211a30;min-width:0';
 let layout=el('div',null,null);layout.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,32%);gap:24px;align-items:start';
-let main=el('section',null,null);while(w.firstChild)main.append(w.firstChild);w.append(layout);layout.append(main,panel);layout.className='voltune-profile-layout';if(!document.getElementById('voltune-profile-responsive')){const css=document.createElement('style');css.id='voltune-profile-responsive';css.textContent='@media(max-width:720px){.voltune-profile-layout{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}.voltune-profile-layout aside{padding:12px!important}}.voltune-profile-layout aside input,.voltune-profile-layout aside select{box-sizing:border-box;min-width:0;max-width:100%}';document.head.append(css)}
+let main=el('section',null,null);while(w.firstChild)main.append(w.firstChild);w.append(layout);layout.append(main,panel);main.className='voltune-profile-main';
+if(!document.getElementById('voltune-profile-compact')){
+ const css=document.createElement('style');css.id='voltune-profile-compact';
+ css.textContent=`.voltune-profile-main{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+ .voltune-profile-main h1,.voltune-profile-main h2,.voltune-profile-main p{margin:0}
+ .voltune-profile-main form{gap:8px!important;width:100%;max-width:420px!important}
+ .voltune-profile-main form input,.voltune-profile-main form textarea{box-sizing:border-box;padding:7px!important}
+ .voltune-profile-main form textarea{min-height:48px;height:48px;resize:vertical}
+ .voltune-profile-main>button{padding:7px 12px}
+ @media(max-width:720px){.voltune-profile-main{gap:6px}.voltune-profile-main form{max-width:100%!important}}
+ `;document.head.append(css);
+}layout.className='voltune-profile-layout';if(!document.getElementById('voltune-profile-responsive')){const css=document.createElement('style');css.id='voltune-profile-responsive';css.textContent='@media(max-width:720px){.voltune-profile-layout{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}.voltune-profile-layout aside{padding:12px!important}}.voltune-profile-layout aside input,.voltune-profile-layout aside select{box-sizing:border-box;min-width:0;max-width:100%}';document.head.append(css)}
 el('h2',tr('Kullanıcı ara','Search users'),panel);let search=el('input',null,panel);search.placeholder=tr('Kullanıcı adı ara...','Search username...');search.style.cssText='width:100%;padding:10px;color:inherit;background:#342648;border-radius:8px';
 let results=el('div',null,panel);function normalize(s){return String(s||'').toLocaleLowerCase('tr-TR').replace(/ı/g,'i').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/^@/,'').trim()}
 function searchUsers(){results.replaceChildren();let q=normalize(search.value);if(!q)return;let current=read();db.users=current.users||db.users;let matches=Object.keys(db.users).filter(id=>id!==me&&[db.users[id].nick,db.users[id].name].some(v=>normalize(v).includes(q)));if(!matches.length){el('p',tr('Bu tarayıcıda eşleşen kullanıcı bulunamadı.','No matching user in this browser.'),results);return}matches.forEach(id=>btn(results,db.users[id].nick+' · '+(db.users[id].name||''),()=>profileView(id)))}
