@@ -705,11 +705,11 @@ function guitarCatalog(en,selectedType){
  ['ESP LTD','EC-256|Viper|MH-1000']
  ];
  const detail=document.createElement('section');detail.hidden=true;root.append(detail);
- const input=document.createElement('input');input.placeholder=en?'Search brand or model':'Marka veya model ara';input.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:10px';root.append(input);
+ const input=document.createElement('input');input.placeholder=en?'Search guitar brand or model':'Gitar markası veya modeli ara';input.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:10px';root.append(input);
  const count=document.createElement('p'),list=document.createElement('div'),more=document.createElement('button');list.className='catalog-grid';more.textContent=en?'Show more':'Daha fazla göster';root.append(count,list,more);
  const categoryOf=(brand,model)=>{
  const m=model.toLowerCase(), b=brand.toLowerCase();
- if(/bass|thunderbird|^btb$|^sr$|^4003$|^l-2000$|^500\\/1$|^thumb$|^streamer$|^corvette$|^euro$|^ns$/.test(m))return 'bass';
+ if(/bass|thunderbird|^btb$|^sr$|^4003$|^l-2000$|^500.1$|^thumb$|^streamer$|^corvette$|^euro$|^ns$/.test(m) || (b==='music man'&&m==='stingray') || (b==='sterling by music man'&&m==='stingray'))return 'bass';
  if(['martin','taylor','ovation','seagull','takamine','la patrie'].includes(b))return b==='la patrie'?'classical':'acoustic';
  if(['cordoba','alhambra','admira','ramirez'].includes(b)||['c40'].includes(m))return 'classical';
  if(['fg800','f310','d10','e1d','earth','aw'].includes(m))return 'acoustic';
