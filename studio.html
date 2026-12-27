@@ -536,8 +536,8 @@ async function electricDemo(ctx,active,single=false){
  if(!active())return null;
  const bus=ctx.createGain();bus.gain.value=.65;
  const drive=ctx.createWaveShaper(),cab=ctx.createBiquadFilter(),lim=ctx.createDynamicsCompressor();
- const curve=new Float32Array(4096);for(let i=0;i<curve.length;i++){const x=2*i/(curve.length-1)-1;curve[i]=Math.tanh(3*x)/Math.tanh(3)}
- drive.curve=curve;drive.oversample='4x';cab.type='lowpass';cab.frequency.value=4200;cab.Q.value=.8;lim.threshold.value=-18;lim.ratio.value=5;
+ const curve=new Float32Array(4096);for(let i=0;i<curve.length;i++){const x=2*i/(curve.length-1)-1;curve[i]=Math.tanh(8*x)/Math.tanh(8)}
+ drive.curve=curve;drive.oversample='4x';cab.type='lowpass';cab.frequency.value=5200;cab.Q.value=.9;lim.threshold.value=-22;lim.ratio.value=6;
  bus.connect(drive).connect(cab).connect(lim).connect(ctx.destination);
  const nodes=[],start=ctx.currentTime+.05,beat=60/105;
  let closed=false;function close(){if(closed)return;closed=true;bus.disconnect();drive.disconnect();cab.disconnect();lim.disconnect()}
