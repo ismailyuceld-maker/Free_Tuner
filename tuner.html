@@ -353,28 +353,27 @@ for(const {id,min,max,initial,get,set} of controls){
 }
 function micLabel(){controlLabels();$('mic').textContent=lang==='tr'?(live?'Mikrofonu kapat':'Mikrofonu aç'):(live?'Stop microphone':'Start microphone');$('mic').className=live?'active':''}
 function stopMic(){resetTracking();live=false;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(source)source.disconnect();stream=null;source=null;analyser=null;micLabel()}
-$('mic').onclick=async()=>{if(live){stopMic();return}try{if(!navigator.mediaDevices)throw Error();await audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});source=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();analyser.fftSize=ctx.sampleRate>64000?8192:4096;source.connect(analyser);live=true;micLabel();listen()}catch(e){stopMic();$('status').textContent=lang==='tr'?'Mikrofon izni gerekli':'Microphone permission required'}};
+$('mic').onclick=async()=>{if(live){stopMic();return}try{if(!navigator.mediaDevices)throw Error();await audio();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});source=ctx.createMediaStreamSource(stream);analyser=ctx.createAnalyser();analyser.fftSize=8192;source.connect(analyser);live=true;micLabel();listen()}catch(e){stopMic();$('status').textContent=lang==='tr'?'Mikrofon izni gerekli':'Microphone permission required'}};
+// Estimate the fundamental using normalized periodicity, not the loudest harmonic.
+// Longer windows help low strings; adaptive noise gating keeps quiet plucks audible.
+let noiseFloor=.0005;
 function pitch(buf,sr){
-  // Average adjacent samples before reducing the rate for the lag search.
   const stride=Math.max(1,Math.floor(sr/12000));
-  const rate=sr/stride, n=Math.floor(buf.length/stride);
+  const rate=sr/stride,n=Math.floor(buf.length/stride);
   const samples=new Float32Array(n);
-  let mean=0, energy=0;
+  let mean=0,energy=0;
   for(let i=0;i<n;i++){
     let sum=0;
     for(let j=0;j<stride;j++)sum+=buf[i*stride+j];
-    samples[i]=sum/stride;
-    mean+=samples[i];
+    samples[i]=sum/stride;mean+=samples[i];
   }
   mean/=n;
-  for(let i=0;i<n;i++){
-    samples[i]-=mean;
-    energy+=samples[i]*samples[i];
-  }
-  if(energy<n*.008**2)return 0;
-
-  // Keep higher harmonics in the search so they cannot alias to a lower string.
-  const min=Math.floor(rate/1500), max=Math.min(Math.ceil(rate/25),Math.floor(n/2));
+  for(let i=0;i<n;i++){samples[i]-=mean;energy+=samples[i]*samples[i]}
+  const rms=Math.sqrt(energy/n);
+  const gate=Math.max(.0012,noiseFloor*2.8);
+  if(rms<gate){noiseFloor=.98*noiseFloor+.02*rms;return 0}
+  const min=Math.max(2,Math.floor(rate/1500));
+  const max=Math.min(Math.ceil(rate/25),Math.floor(n/2));
   const scores=new Float64Array(max+2);
   for(let lag=min-1;lag<=max+1;lag++){
     let xy=0,xx=0,yy=0;
@@ -384,20 +383,18 @@ function pitch(buf,sr){
     }
     scores[lag]=xy/Math.sqrt(xx*yy)||0;
   }
-  const peaks=[];
-  let best=0;
+  const peaks=[];let best=0;
   for(let lag=min;lag<=max;lag++){
-    const left=scores[lag-1],mid=scores[lag],right=scores[lag+1];
-    if(mid<.78 || mid<=left || mid<right)continue;
-    const shift=(left-right)/(2*(left-2*mid+right));
-    const score=mid+.25*(right-left)*shift;
-    peaks.push({period:lag+shift,score});
-    best=Math.max(best,score);
+    const l=scores[lag-1],m=scores[lag],r=scores[lag+1];
+    if(m<.70||m<=l||m<r)continue;
+    const shift=(l-r)/(2*(l-2*m+r));
+    const score=m+.25*(r-l)*shift;
+    peaks.push({period:lag+shift,score});best=Math.max(best,score);
   }
-  // A weak fundamental makes half a period look almost periodic.
-  // Only break near-ties in favor of the shorter period.
-  const peak=peaks.find(candidate=>candidate.score>=best-.008);
-  return peak ? rate/peak.period : 0;
+  // Prefer the first strong periodic peak, but allow a full period when
+  // an octave harmonic is stronger than the fundamental.
+  const peak=peaks.find(v=>v.score>=Math.max(.72,best-.035));
+  return peak?rate/peak.period:0;
 }
 
 let last=null, candidate=-1, consecutive=0;
@@ -415,11 +412,11 @@ function trackPitch(f){
     if(nearest>($('instrument').value==='chromatic'?65:170)){resetTracking();return false}
     const target=distances.indexOf(nearest);
     if(candidate!==target){candidate=target;consecutive=0;last=null}
-    if(++consecutive<3)return false;
+    if(++consecutive<2)return false;
     if(target!==sel){sel=target;draw()}
   }
   const cents=Math.max(-50,Math.min(50,1200*Math.log2(f/freq())));
-  p=last===null?cents:last*.65+cents*.35;
+  p=last===null?cents:last*.55+cents*.45;
   last=p;
   display();
   $('hz').textContent=f.toFixed(2)+' Hz';
@@ -430,7 +427,7 @@ let lastAnalysis=0;
 function listen(){
   if(!live)return;
   const now=performance.now();
-  if(document.hidden || now-lastAnalysis<100){raf=requestAnimationFrame(listen);return;}
+  if(document.hidden || now-lastAnalysis<70){raf=requestAnimationFrame(listen);return;}
   lastAnalysis=now;
   const buf=new Float32Array(analyser.fftSize);
   analyser.getFloatTimeDomainData(buf);
@@ -439,7 +436,7 @@ function listen(){
   g.beginPath();
   g.strokeStyle='#a58afa';
   for(let i=0;i<600;i++){
-    const y=30+buf[i*6]*24;
+    const y=30+buf[Math.floor(i*(buf.length-1)/599)]*24;
     i?g.lineTo(i,y):g.moveTo(i,y);
   }
   g.stroke();
