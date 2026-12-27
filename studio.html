@@ -253,6 +253,7 @@ const instrumentPhotoFiles={
 };
 const instrumentPhotoAliases={'Keman':'Violin','Viyola':'Viola','Çello':'Cello','Kontrbas':'Double bass','Flüt':'Flute','Klarnet':'Clarinet','Trompet':'Trumpet','Piyano':'Piano'};
 async function photo(name){
+ if(/^Kiesel Hyperdrive guitar$/i.test(name.trim()))return 'https://www.kieselguitars.com/images/instruments/hyperdrive/h6-green-burst.jpg';
  if(!name)return '';
  if(!photoCache[name])photoCache[name]=(async()=>{
   const title=artistTitles[name]||name;
@@ -692,7 +693,7 @@ function guitarCatalog(en,selectedType){
  ['Charvel','Pro-Mod So-Cal|Pro-Mod San Dimas|DK24'],
  ['Kramer','Baretta|Pacer|NightSwan'],
  ['Dean','ML|Dimebag Razorback|V'],
- ['Kiesel','Aries|Vader|Zeus'],
+ ['Kiesel','Aries|Vader|Zeus|Hyperdrive'],
  ['Strandberg','Boden|Sälen'],
  ['Suhr','Classic S|Modern|Standard'],
  ['Godin','Session|Multiac|Radium'],
@@ -816,4 +817,4 @@ function guitarCatalog(en,selectedType){
  filter.onchange=()=>{limit=12;render()};input.oninput=()=>{limit=12;render()};more.onclick=()=>{limit+=12;render()};render();return root;
 }
 
-</script><script src="other-instrument-catalog.js?v=6"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
+</script><script src="other-instrument-catalog.js?v=7"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
