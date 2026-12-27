@@ -705,7 +705,21 @@ function guitarCatalog(en){
    const title=document.createElement('strong');title.textContent=x.brand+' '+x.model;
    const status=document.createElement('small');status.textContent=en?'Illustrative image':'Temsili görsel';
    card.append(img,title,status);list.append(card);
-   const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();putPhoto(img,x.brand+' '+x.model+' guitar')}});
+   // Always show a local illustration, even if the photo service is unavailable.
+   const model=x.model.toLowerCase();
+   const shape=/flying v|king v|\bv\b|r hoads|rhoads/.test(model)?'M50 105 L22 145 L40 88 L48 76 L57 76 L70 90 L83 145 L55 105 Z':/explorer|warlock|warrior|bich|kelly/.test(model)?'M47 78 L17 98 L28 119 L9 142 L48 128 L79 144 L71 111 L88 91 L59 78 Z':'M47 76 C32 65 23 77 31 91 C10 106 22 140 50 141 C78 141 89 112 69 94 C78 77 64 68 56 78 Z';
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 160"><rect width="100" height="160" rx="10" fill="#211a30"/><path d="'+shape+'" fill="#b96c39" stroke="#f1c49d" stroke-width="2"/><path d="M46 23 L54 23 L56 99 L44 99 Z" fill="#8b6345" stroke="#e7c7a1"/><path d="M46 24 L42 8 L54 5 L58 24 Z" fill="#bc865c"/><rect x="39" y="100" width="22" height="5" rx="1" fill="#d7d7dc"/><rect x="39" y="111" width="22" height="5" rx="1" fill="#d7d7dc"/><path d="M48 10 V120 M52 10 V120" stroke="#eee" stroke-width=".7"/><rect x="43" y="121" width="14" height="4" fill="#c9c9d0"/></svg>';
+   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);img.hidden=false;
+   status.textContent=en?'Illustration · photo loading':'Çizim · fotoğraf yükleniyor';
+   const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();
+    photo(x.brand+' '+x.model+' guitar').then(url=>{
+     if(!url){status.textContent=en?'Illustration':'Temsili çizim';return;}
+     const photoImg=new Image();
+     photoImg.onload=()=>{img.src=url;status.textContent=en?'Photo':'Fotoğraf';};
+     photoImg.onerror=()=>{status.textContent=en?'Illustration':'Temsili çizim';};
+     photoImg.src=url;
+    }).catch(()=>{status.textContent=en?'Illustration':'Temsili çizim'});
+   }});
    observer.observe(card);
   });more.hidden=limit>=items.length;
  }
