@@ -707,6 +707,19 @@ function guitarCatalog(en){
   putPhoto(photoEl,brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar');
   const info=document.createElement('p');info.textContent=brandOnly?(en?'Guitar brand. Explore its models below.':'Gitar markası. Modellerini aşağıdan inceleyebilirsin.'):(en?'Guitar model by ':'Gitar markası: ')+x.brand;detail.append(info);
   const link=document.createElement('a');link.href='https://en.wikipedia.org/w/index.php?search='+encodeURIComponent(brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar');link.target='_blank';link.rel='noopener';link.textContent=en?'Research on Wikipedia':'Wikipedia üzerinde araştır';detail.append(link);
+  const bio=document.createElement('div');bio.className='catalog-biography';detail.append(bio);
+  const label=document.createElement('h3');label.textContent=en?'History and specifications':'Tarihçe ve özellikler';bio.append(label);
+  const summary=document.createElement('p');summary.textContent=en?'Loading information…':'Bilgiler yükleniyor…';bio.append(summary);
+  const query=brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar';
+  (async()=>{try{
+   const langCode=en?'en':'tr';
+   const url='https://'+langCode+'.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(query)+'&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&format=json&origin=*';
+   const res=await fetch(url);if(!res.ok)throw Error();const data=await res.json();
+   const page=Object.values(data.query?.pages||{})[0];
+   if(!page?.extract)throw Error();
+   summary.textContent=page.extract.slice(0,1800);
+   const source=document.createElement('a');source.href='https://'+langCode+'.wikipedia.org/wiki/'+encodeURIComponent(page.title.replace(/ /g,'_'));source.target='_blank';source.rel='noopener';source.textContent=en?'Source: Wikipedia':'Kaynak: Vikipedi';bio.append(source);
+  }catch{summary.textContent=en?'Information could not be loaded. Use the research link above.':'Bilgiler yüklenemedi. Yukarıdaki araştırma bağlantısını kullanabilirsin.';}})();
   if(!brandOnly){const b=document.createElement('button');b.textContent=x.brand;b.onclick=()=>openDetail(x,true);detail.append(b);}
   else{const h=document.createElement('h3');h.textContent=en?'Models':'Modeller';detail.append(h);all.filter(v=>v.brand===x.brand).forEach(v=>{const b=document.createElement('button');b.textContent=v.model;b.onclick=()=>openDetail(v);detail.append(b);});}
   detail.scrollIntoView({behavior:'smooth',block:'start'});
