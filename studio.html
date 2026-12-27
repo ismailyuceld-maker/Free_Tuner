@@ -692,10 +692,25 @@ function guitarCatalog(en){
  ['Reverend','Double Agent|Jetstream'],
  ['ESP LTD','EC-256|Viper|MH-1000']
  ];
+ const detail=document.createElement('section');detail.hidden=true;root.append(detail);
  const input=document.createElement('input');input.placeholder=en?'Search brand or model':'Marka veya model ara';input.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:10px';root.append(input);
  const count=document.createElement('p'),list=document.createElement('div'),more=document.createElement('button');list.className='catalog-grid';more.textContent=en?'Show more':'Daha fazla göster';root.append(count,list,more);
  const all=groups.flatMap(([brand,models])=>models.split('|').map(model=>({brand,model})));
  let limit=12;
+ const catalogBody=document.createElement('div');root.append(catalogBody);
+ [input,count,list,more].forEach(el=>catalogBody.append(el));
+ function openDetail(x,brandOnly=false){
+  catalogBody.hidden=true;detail.hidden=false;detail.replaceChildren();
+  const back=document.createElement('button');back.textContent=en?'← Back to catalog':'← Kataloğa dön';back.onclick=()=>{detail.hidden=true;catalogBody.hidden=false};detail.append(back);
+  const heading=document.createElement('h2');heading.textContent=brandOnly?x.brand:x.brand+' '+x.model;detail.append(heading);
+  const photoEl=document.createElement('img');photoEl.alt=heading.textContent;photoEl.style.cssText='max-width:100%;max-height:320px;object-fit:contain;border-radius:12px';photoEl.hidden=true;detail.append(photoEl);
+  putPhoto(photoEl,brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar');
+  const info=document.createElement('p');info.textContent=brandOnly?(en?'Guitar brand. Explore its models below.':'Gitar markası. Modellerini aşağıdan inceleyebilirsin.'):(en?'Guitar model by ':'Gitar markası: ')+x.brand;detail.append(info);
+  const link=document.createElement('a');link.href='https://en.wikipedia.org/w/index.php?search='+encodeURIComponent(brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar');link.target='_blank';link.rel='noopener';link.textContent=en?'Research on Wikipedia':'Wikipedia üzerinde araştır';detail.append(link);
+  if(!brandOnly){const b=document.createElement('button');b.textContent=x.brand;b.onclick=()=>openDetail(x,true);detail.append(b);}
+  else{const h=document.createElement('h3');h.textContent=en?'Models':'Modeller';detail.append(h);all.filter(v=>v.brand===x.brand).forEach(v=>{const b=document.createElement('button');b.textContent=v.model;b.onclick=()=>openDetail(v);detail.append(b);});}
+  detail.scrollIntoView({behavior:'smooth',block:'start'});
+ }
  function render(){
   const q=input.value.toLocaleLowerCase('tr').trim(),items=all.filter(x=>(x.brand+' '+x.model).toLocaleLowerCase('tr').includes(q));
   list.replaceChildren();count.textContent=items.length+(en?' models':' model');
@@ -705,6 +720,9 @@ function guitarCatalog(en){
    const title=document.createElement('strong');title.textContent=x.brand+' '+x.model;
    const status=document.createElement('small');status.textContent=en?'Illustrative image':'Temsili görsel';
    card.append(img,title,status);list.append(card);
+   card.tabIndex=0;card.setAttribute('role','button');card.style.cursor='pointer';
+   card.onclick=()=>openDetail(x);card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail(x)}};
+   const brandButton=document.createElement('button');brandButton.textContent=x.brand;brandButton.onclick=e=>{e.stopPropagation();openDetail(x,true)};card.append(brandButton);
    // Always show a local illustration, even if the photo service is unavailable.
    const model=x.model.toLowerCase();
    const shape=/flying v|king v|\bv\b|r hoads|rhoads/.test(model)?'M50 105 L22 145 L40 88 L48 76 L57 76 L70 90 L83 145 L55 105 Z':/explorer|warlock|warrior|bich|kelly/.test(model)?'M47 78 L17 98 L28 119 L9 142 L48 128 L79 144 L71 111 L88 91 L59 78 Z':'M47 76 C32 65 23 77 31 91 C10 106 22 140 50 141 C78 141 89 112 69 94 C78 77 64 68 56 78 Z';
