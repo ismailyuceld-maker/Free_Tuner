@@ -754,8 +754,8 @@ function guitarCatalog(en,selectedType){
   catalogBody.hidden=true;detail.hidden=false;detail.replaceChildren();
   const back=document.createElement('button');back.textContent=en?'← Back to catalog':'← Kataloğa dön';back.onclick=()=>{detail.hidden=true;catalogBody.hidden=false};detail.append(back);
   const heading=document.createElement('h2');heading.textContent=brandOnly?x.brand:x.brand+' '+x.model;detail.append(heading);
-  const photoEl=document.createElement('img');photoEl.alt=heading.textContent;photoEl.style.cssText='max-width:100%;max-height:320px;object-fit:contain;border-radius:12px';photoEl.hidden=false;photoEl.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" rx="12" fill="#282039"/><text x="120" y="108" text-anchor="middle" font-size="76">🎸</text></svg>');detail.append(photoEl);
-  photo(brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar').then(url=>{if(url){const probe=new Image();probe.onload=()=>{photoEl.src=url};probe.src=url;}});
+  const photoEl=document.createElement('img');photoEl.alt=heading.textContent;photoEl.style.cssText='max-width:100%;max-height:320px;object-fit:contain;border-radius:12px';photoEl.hidden=false;photoEl.hidden=true;detail.append(photoEl);
+  photo(brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar').then(url=>{if(url){const probe=new Image();probe.onload=()=>{photoEl.src=url;photoEl.hidden=false};probe.src=url;}});
   const info=document.createElement('p');info.textContent=brandOnly?(en?'Guitar brand. Explore its models below.':'Gitar markası. Modellerini aşağıdan inceleyebilirsin.'):(en?'Guitar model by ':'Gitar markası: ')+x.brand;detail.append(info);
   const link=document.createElement('a');link.href='https://en.wikipedia.org/w/index.php?search='+encodeURIComponent(brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar');link.target='_blank';link.rel='noopener';link.textContent=en?'Research on Wikipedia':'Wikipedia üzerinde araştır';detail.append(link);
   const bio=document.createElement('div');bio.className='catalog-biography';detail.append(bio);
@@ -800,20 +800,15 @@ function guitarCatalog(en,selectedType){
    card.tabIndex=0;card.setAttribute('role','button');card.style.cursor='pointer';
    card.onclick=()=>openDetail(x);card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDetail(x)}};
    const brandButton=document.createElement('button');brandButton.textContent=x.brand;brandButton.onclick=e=>{e.stopPropagation();openDetail(x,true)};card.append(brandButton);
-   // Always show a local illustration, even if the photo service is unavailable.
-   const model=x.model.toLowerCase();
-   const shape=/flying v|king v|\bv\b|r hoads|rhoads/.test(model)?'M50 105 L22 145 L40 88 L48 76 L57 76 L70 90 L83 145 L55 105 Z':/explorer|warlock|warrior|bich|kelly/.test(model)?'M47 78 L17 98 L28 119 L9 142 L48 128 L79 144 L71 111 L88 91 L59 78 Z':'M47 76 C32 65 23 77 31 91 C10 106 22 140 50 141 C78 141 89 112 69 94 C78 77 64 68 56 78 Z';
-   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 160"><rect width="100" height="160" rx="10" fill="#211a30"/><path d="'+shape+'" fill="#b96c39" stroke="#f1c49d" stroke-width="2"/><path d="M46 23 L54 23 L56 99 L44 99 Z" fill="#8b6345" stroke="#e7c7a1"/><path d="M46 24 L42 8 L54 5 L58 24 Z" fill="#bc865c"/><rect x="39" y="100" width="22" height="5" rx="1" fill="#d7d7dc"/><rect x="39" y="111" width="22" height="5" rx="1" fill="#d7d7dc"/><path d="M48 10 V120 M52 10 V120" stroke="#eee" stroke-width=".7"/><rect x="43" y="121" width="14" height="4" fill="#c9c9d0"/></svg>';
-   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);img.hidden=false;
-   status.textContent=en?'Illustration · photo loading':'Çizim · fotoğraf yükleniyor';
+   img.hidden=true;status.textContent=en?'Photo loading…':'Fotoğraf yükleniyor…';
    const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();
     photo(x.brand+' '+x.model+' guitar').then(url=>{
-     if(!url){status.textContent=en?'Illustration':'Temsili çizim';return;}
+     if(!url){status.textContent=en?'Photo unavailable':'Fotoğraf bulunamadı';return;}
      const photoImg=new Image();
-     photoImg.onload=()=>{img.src=url;status.textContent=en?'Photo':'Fotoğraf';};
-     photoImg.onerror=()=>{status.textContent=en?'Illustration':'Temsili çizim';};
+     photoImg.onload=()=>{img.src=url;img.hidden=false;status.textContent=en?'Photo':'Fotoğraf';};
+     photoImg.onerror=()=>{status.textContent=en?'Photo unavailable':'Fotoğraf bulunamadı';};
      photoImg.src=url;
-    }).catch(()=>{status.textContent=en?'Illustration':'Temsili çizim'});
+    }).catch(()=>{status.textContent=en?'Photo unavailable':'Fotoğraf bulunamadı'});
    }});
    observer.observe(card);
   });more.hidden=limit>=items.length;
@@ -821,4 +816,4 @@ function guitarCatalog(en,selectedType){
  filter.onchange=()=>{limit=12;render()};input.oninput=()=>{limit=12;render()};more.onclick=()=>{limit+=12;render()};render();return root;
 }
 
-</script><script src="other-instrument-catalog.js?v=5"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
+</script><script src="other-instrument-catalog.js?v=6"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
