@@ -246,23 +246,32 @@ const photoCache={};
 const artistTitles={'Skillet':'Skillet (band)','Metallica':'Metallica','Nirvana':'Nirvana (band)','Slipknot':'Slipknot (band)','Duman':'Duman (band)','maNga':'Manga (band)','Mor ve Ötesi':'Mor ve Ötesi','Pink Floyd':'Pink Floyd','Iron Maiden':'Iron Maiden','Muse':'Muse (band)','Linkin Park':'Linkin Park','Queen':'Queen (band)','Şebnem Ferah':'Şebnem Ferah','Teoman':'Teoman (singer)','Pentagram':'Pentagram (Turkish band)','Radiohead':'Radiohead','AC/DC':'AC/DC','Guns N’ Roses':'Guns N’ Roses','The Beatles':'The Beatles','Korn':'Korn','System of a Down':'System of a Down'};
 async function photo(name){
  if(!name)return '';
- if(!photoCache[name]) photoCache[name]=(async()=>{
- const title=artistTitles[name]||name;
- const urls=[
- 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=800&titles='+encodeURIComponent(title),
- 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch='+encodeURIComponent(title+' filetype:bitmap')+'&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800'
- ];
- for(let i=0;i<urls.length;i++){
- try{const r=await fetch(urls[i]);if(!r.ok)continue;const j=await r.json();const pages=Object.values(j.query?.pages||{});
- for(const p of pages){const u=p.thumbnail?.source||p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url;if(u)return u;}
- }catch{}
- }
- return '';
+ if(!photoCache[name])photoCache[name]=(async()=>{
+  const title=artistTitles[name]||name;
+  const clean=title.replace(/\s+guitar$/i,' guitar');
+  const urls=[
+   'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=800&titles='+encodeURIComponent(clean),
+   'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=0&gsrlimit=5&gsrsearch='+encodeURIComponent(clean)+'&prop=pageimages&piprop=thumbnail&pithumbsize=800',
+   'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch='+encodeURIComponent(clean+' filetype:bitmap')+'&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=800'
+  ];
+  for(const url of urls){try{
+   const response=await fetch(url,{signal:AbortSignal.timeout(7000)});if(!response.ok)continue;
+   const data=await response.json();const pages=Object.values(data.query?.pages||{});
+   for(const p of pages){const u=p.thumbnail?.source||p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url;if(u&&/^https:\/\//.test(u))return u;}
+  }catch{}}
+  return '';
  })().then(url=>{if(!url)delete photoCache[name];return url});return photoCache[name];
 }
 function putPhoto(el,name){
  el.hidden=true;
- photo(name).then(url=>{if(!url)return;el.onload=()=>{el.hidden=false};el.onerror=()=>{el.hidden=true;delete photoCache[name]};el.src=url;});
+ const token=String(name);el.dataset.photoName=token;
+ photo(name).then(url=>{
+  if(el.dataset.photoName!==token||!url)return;
+  const probe=new Image();
+  probe.onload=()=>{if(el.dataset.photoName===token){el.src=url;el.hidden=false;}};
+  probe.onerror=()=>{delete photoCache[name];};
+  probe.src=url;
+ });
 }
 function photoTile(name,source,action){let b=document.createElement('button');b.className='tile';let im=document.createElement('img');im.alt='';im.hidden=true;putPhoto(im,source);if(name==='Müzisyen profili')im.classList.add('profileBlur');let t=document.createElement('span');t.textContent=name;b.append(im,t);b.setAttribute('aria-label',name);b.onclick=action;return b}
 const oldDashboard=dashboard;
@@ -797,4 +806,4 @@ function guitarCatalog(en,selectedType){
  filter.onchange=()=>{limit=12;render()};input.oninput=()=>{limit=12;render()};more.onclick=()=>{limit+=12;render()};render();return root;
 }
 
-</script><script src="other-instrument-catalog.js?v=1"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
+</script><script src="other-instrument-catalog.js?v=2"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
