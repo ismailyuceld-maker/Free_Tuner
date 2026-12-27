@@ -704,10 +704,24 @@ function guitarCatalog(en){
  const detail=document.createElement('section');detail.hidden=true;root.append(detail);
  const input=document.createElement('input');input.placeholder=en?'Search brand or model':'Marka veya model ara';input.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:10px';root.append(input);
  const count=document.createElement('p'),list=document.createElement('div'),more=document.createElement('button');list.className='catalog-grid';more.textContent=en?'Show more':'Daha fazla göster';root.append(count,list,more);
- const all=groups.flatMap(([brand,models])=>models.split('|').map(model=>({brand,model})));
+ const categoryOf=(brand,model)=>{
+ const m=model.toLowerCase(), b=brand.toLowerCase();
+ if(/bass|thunderbird|^btb$|^sr$|^4003$|^l-2000$|^500\\/1$|^thumb$|^streamer$|^corvette$|^euro$|^ns$/.test(m))return 'bass';
+ if(['martin','taylor','ovation','seagull','takamine','la patrie'].includes(b))return b==='la patrie'?'classical':'acoustic';
+ if(['cordoba','alhambra','admira','ramirez'].includes(b)||['c40'].includes(m))return 'classical';
+ if(['fg800','f310','d10','e1d','earth','aw'].includes(m))return 'acoustic';
+ if(b==='rickenbacker' && ['330','360'].includes(m))return 'electric';
+ if(['pro ii','artist','elite','viking','swede','d-series','multiac','gk studio'].includes(m))return 'other';
+ return 'electric';
+ };
+ const all=groups.flatMap(([brand,models])=>models.split('|').map(model=>({brand,model,category:categoryOf(brand,model)})));
+ const filter=document.createElement('select');filter.style.cssText='width:100%;padding:12px;margin:8px 0;border-radius:10px';
+ for(const [v,t] of [['all',en?'All guitar types':'Tüm gitar türleri'],['bass',en?'Bass guitars':'Bas gitarlar'],['electric',en?'Electric guitars':'Elektro gitarlar'],['acoustic',en?'Acoustic guitars':'Akustik gitarlar'],['classical',en?'Classical guitars':'Klasik gitarlar'],['other',en?'Other / check type':'Diğer / türü kontrol edilecek']]){const o=document.createElement('option');o.value=v;o.textContent=t;filter.append(o);}
+ root.insertBefore(filter,input);
+ 
  let limit=12;
  const catalogBody=document.createElement('div');root.append(catalogBody);
- [input,count,list,more].forEach(el=>catalogBody.append(el));
+ [filter,input,count,list,more].forEach(el=>catalogBody.append(el));
  function openDetail(x,brandOnly=false){
   catalogBody.hidden=true;detail.hidden=false;detail.replaceChildren();
   const back=document.createElement('button');back.textContent=en?'← Back to catalog':'← Kataloğa dön';back.onclick=()=>{detail.hidden=true;catalogBody.hidden=false};detail.append(back);
@@ -747,7 +761,7 @@ function guitarCatalog(en){
   detail.scrollIntoView({behavior:'smooth',block:'start'});
  }
  function render(){
-  const q=input.value.toLocaleLowerCase('tr').trim(),items=all.filter(x=>(x.brand+' '+x.model).toLocaleLowerCase('tr').includes(q));
+  const q=input.value.toLocaleLowerCase('tr').trim(),items=all.filter(x=>(filter.value==='all'||x.category===filter.value)&&(x.brand+' '+x.model).toLocaleLowerCase('tr').includes(q));
   list.replaceChildren();count.textContent=items.length+(en?' models':' model');
   items.slice(0,limit).forEach(x=>{
    const card=document.createElement('article');card.className='catalog-card';
@@ -776,7 +790,7 @@ function guitarCatalog(en){
    observer.observe(card);
   });more.hidden=limit>=items.length;
  }
- input.oninput=()=>{limit=12;render()};more.onclick=()=>{limit+=12;render()};render();return root;
+ filter.onchange=()=>{limit=12;render()};input.oninput=()=>{limit=12;render()};more.onclick=()=>{limit+=12;render()};render();return root;
 }
 
 </script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
