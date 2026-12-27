@@ -79,9 +79,13 @@ if(name==='Enstrümanlar'){
  data.forEach((item,i)=>{const [title,id]=item;grid.append(photoTile(title,wikiNames[i],()=>{
    panel.hidden=false;panel.replaceChildren();
    let h=document.createElement('h2');h.textContent=trEn[title]&&en?trEn[title]:title;panel.append(h);
-   let im=document.createElement('img');im.className='bioPhoto';im.alt=title;im.hidden=true;putPhoto(im,wikiNames[i]);panel.append(im);
+   let im=document.createElement('img');im.className='bioPhoto';im.alt=title;im.hidden=true;putPhoto(im,wikiNames[i]);
+   const layout=document.createElement('div');layout.className='instrument-detail-layout';
+   const photo=document.createElement('div');photo.className='instrument-detail-photo';photo.append(im);
+   const detailsColumn=document.createElement('div');detailsColumn.className='instrument-detail-info';
+   layout.append(photo,detailsColumn);panel.append(layout);
    for(const [label,value] of [['Tür',item[2]],['Bilgi',item[3]],['Özellikler',item[4]]]){
-     let p=document.createElement('p');let strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));panel.append(p);
+     let p=document.createElement('p');let strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));detailsColumn.append(p);
    }
    if(['electric','guitar','classical','bass'].includes(id)){
     const details={
@@ -95,7 +99,7 @@ if(name==='Enstrümanlar'){
     const translations={'Markalar':'Brands','Türler':'Types','Gövde ağaçları':'Body woods','Sap ve klavye':'Neck and fretboard','Manyetikler':'Pickups','Müzik türleri':'Music genres','Ağaçlar':'Woods'};
     const english={electric:['Fender, Gibson, Ibanez, ESP, Jackson, Schecter, PRS','Stratocaster, Telecaster, Les Paul, SG and modern metal guitars','Alder, mahogany, ash and basswood','Maple or mahogany neck; rosewood, ebony or maple fretboard','Single coil, humbucker and active pickups','Rock, metal, blues, jazz and pop'],guitar:['Yamaha, Taylor, Martin, Gibson, Fender, Cort','Dreadnought, concert, jumbo and electro-acoustic','Spruce or cedar top; mahogany, rosewood or maple back and sides','Pop, folk, country and rock'],classical:['Yamaha, Cordoba, Alhambra, Admira','Classical, flamenco and electro-classical','Spruce or cedar top; mahogany, cypress or rosewood back and sides','Classical, flamenco and Latin music'],bass:['Fender, Ibanez, Music Man, Yamaha, Warwick, ESP','Four, five or six strings; fretted or fretless','Alder, ash, basswood or mahogany body; maple neck is common','Metal, rock, funk, jazz and pop']};
     details[id].forEach(([label,value],j)=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=(en?translations[label]:label)+': ';p.append(b,document.createTextNode(en?english[id][j]:value));section.append(p)});
-    panel.append(section);
+    detailsColumn.append(section);
    }
    let play=document.createElement('button');play.textContent='▶ Sesi dinle';play.onclick=()=>previewInstrument(id,play);panel.append(play);
    let solo=document.createElement('button');solo.textContent=en?'♫ Play solo':'♫ Solo dinle';solo.style.marginLeft='10px';solo.onclick=()=>playInstrumentSolo(id,solo);panel.append(solo);
