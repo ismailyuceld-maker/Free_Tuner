@@ -35,7 +35,7 @@ function otherInstrumentCatalog(en,id){
  input.hidden=true;list.hidden=true;detail.hidden=false;detail.replaceChildren();
  const back=document.createElement('button');back.textContent=en?'← Back to catalog':'← Kataloğa dön';back.onclick=()=>{detail.hidden=true;input.hidden=false;list.hidden=false};detail.append(back);
  const title=document.createElement('h2');title.textContent=x.brand+(brandOnly?'':' '+x.model);detail.append(title);
- const img=document.createElement('img');img.alt=title.textContent;img.style.cssText='max-width:100%;max-height:300px;object-fit:contain';detail.append(img);putPhoto(img,title.textContent+' '+(names[id]||''));
+ const img=document.createElement('img');img.alt=title.textContent;img.style.cssText='max-width:100%;max-height:300px;object-fit:contain';detail.append(img);catalogImage(img,title.textContent+' '+names[id],id);
  const p=document.createElement('p');p.textContent=(en?'Instrument: ':'Enstrüman: ')+names[id]+' · '+(en?'Brand: ':'Marka: ')+x.brand;detail.append(p);
  const a=document.createElement('a');a.href='https://www.google.com/search?q='+encodeURIComponent(title.textContent+' '+names[id]+' specifications');a.target='_blank';a.rel='noopener';a.textContent=en?'Research specifications':'Teknik özellikleri araştır';detail.append(a);
  const summary=document.createElement('p');summary.textContent=en?'Loading biography…':'Biyografi yükleniyor…';detail.append(summary);
@@ -46,6 +46,13 @@ function otherInstrumentCatalog(en,id){
  detail.scrollIntoView({block:'start'});
  }
  function render(){list.replaceChildren();const q=norm(input.value.trim());const matches=all.filter(x=>norm(x.brand+' '+x.model).includes(q));if(!matches.length){list.textContent=en?'No results':'Sonuç bulunamadı';return}
- matches.forEach(x=>{const card=document.createElement('article');card.className='catalog-card';const b=document.createElement('button');b.textContent=x.brand+' '+x.model;b.onclick=()=>open(x);const img=document.createElement('img');img.alt=b.textContent;img.loading='lazy';putPhoto(img,b.textContent+' '+names[id]);const brand=document.createElement('button');brand.textContent=x.brand;brand.onclick=()=>open(x,true);card.append(img,b,brand);list.append(card)})}
+ matches.forEach(x=>{const card=document.createElement('article');card.className='catalog-card';const b=document.createElement('button');b.textContent=x.brand+' '+x.model;b.onclick=()=>open(x);const img=document.createElement('img');img.alt=b.textContent;img.loading='lazy';catalogImage(img,b.textContent+' '+names[id],id);const brand=document.createElement('button');brand.textContent=x.brand;brand.onclick=()=>open(x,true);card.append(img,b,brand);list.append(card)})}
  input.oninput=render;render();return root;
+}
+function catalogImage(img,query,id){
+ const icons={ukulele:'🎸',violin:'🎻',viola:'🎻',cello:'🎻',doublebass:'🎻',baglama:'🪕',oud:'🪕',mandolin:'🪕',banjo:'🪕',piano:'🎹',qanun:'🎶',ney:'🪈',sax:'🎷',trumpet:'🎺',flute:'🪈',clarinet:'🎶',drums:'🥁',darbuka:'🥁',harp:'🎶',accordion:'🪗'};
+ const glyph=icons[id]||'🎵';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><rect width="240" height="160" rx="14" fill="#282039"/><text x="120" y="105" text-anchor="middle" font-size="76">'+glyph+'</text></svg>';
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);img.hidden=false;
+ photo(query).then(url=>{if(!url)return;const probe=new Image();probe.onload=()=>{img.src=url;img.dataset.imageKind='photo'};probe.onerror=()=>{};probe.src=url;});
 }
