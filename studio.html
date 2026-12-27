@@ -253,7 +253,7 @@ const instrumentPhotoFiles={
 };
 const instrumentPhotoAliases={'Keman':'Violin','Viyola':'Viola','Çello':'Cello','Kontrbas':'Double bass','Flüt':'Flute','Klarnet':'Clarinet','Trompet':'Trumpet','Piyano':'Piano'};
 async function photo(name){
- if(/^Kiesel Hyperdrive guitar$/i.test(name.trim()))return 'https://www.kieselguitars.com/images/instruments/hyperdrive/h6-green-burst.jpg';
+ if(/^Kiesel Hyperdrive guitar$/i.test(name.trim()))return 'https://www.kieselguitars.com/_next/image?q=75&url=%2Fimages%2Finstruments%2Fhyperdrive%2Fh6-green-burst.jpg&w=1080';
  if(!name)return '';
  if(!photoCache[name])photoCache[name]=(async()=>{
   const title=artistTitles[name]||name;
@@ -289,7 +289,7 @@ function putPhoto(el,name){
   probe.src=url;
  });
 }
-function photoTile(name,source,action){let b=document.createElement('button');b.className='tile';let im=document.createElement('img');im.alt='';im.hidden=true;putPhoto(im,source);if(name==='Müzisyen profili')im.classList.add('profileBlur');let t=document.createElement('span');t.textContent=name;b.append(im,t);b.setAttribute('aria-label',name);b.onclick=action;return b}
+function photoTile(name,source,action){if(name==='Elektro gitar'||name==='Electric guitar')source='Kiesel Hyperdrive guitar';let b=document.createElement('button');b.className='tile';let im=document.createElement('img');im.alt='';im.hidden=true;putPhoto(im,source);if(name==='Müzisyen profili')im.classList.add('profileBlur');let t=document.createElement('span');t.textContent=name;b.append(im,t);b.setAttribute('aria-label',name);b.onclick=action;return b}
 const oldDashboard=dashboard;
 dashboard=function(){
  currentArtist=null;oldDashboard();if($('dashboard').hidden)return;
