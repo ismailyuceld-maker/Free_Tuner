@@ -710,6 +710,19 @@ function guitarCatalog(en){
   const bio=document.createElement('div');bio.className='catalog-biography';detail.append(bio);
   const label=document.createElement('h3');label.textContent=en?'History and specifications':'Tarihçe ve özellikler';bio.append(label);
   const summary=document.createElement('p');summary.textContent=en?'Loading information…':'Bilgiler yükleniyor…';bio.append(summary);
+  const local={
+   'Fender Stratocaster':['1954','Kızılağaç veya dişbudak','Genellikle üç single coil','Elektro gitar'],
+   'Fender Telecaster':['1951','Kızılağaç veya dişbudak','Genellikle iki single coil','Elektro gitar'],
+   'Gibson Les Paul Standard':['1952','Maun, genellikle akçaağaç kapak','Genellikle iki humbucker','Elektro gitar'],
+   'Gibson SG Standard':['1961','Genellikle maun','Genellikle iki humbucker','Elektro gitar'],
+   'Ibanez RG':['1987','Modele göre değişir','Modele göre değişir','Elektro gitar']
+  };
+  const entry=local[x.brand+' '+x.model];
+  if(!brandOnly&&entry){
+   const facts=document.createElement('p');
+   facts.textContent=(en?'Introduction / Body wood / Pickups / Type: ':'Çıkış yılı / Gövde ağacı / Manyetik / Tür: ')+entry.join(' • ');
+   bio.append(facts);
+  }
   const query=brandOnly?x.brand+' guitars':x.brand+' '+x.model+' guitar';
   (async()=>{try{
    const langCode=en?'en':'tr';
@@ -719,7 +732,7 @@ function guitarCatalog(en){
    if(!page?.extract)throw Error();
    summary.textContent=page.extract.slice(0,1800);
    const source=document.createElement('a');source.href='https://'+langCode+'.wikipedia.org/wiki/'+encodeURIComponent(page.title.replace(/ /g,'_'));source.target='_blank';source.rel='noopener';source.textContent=en?'Source: Wikipedia':'Kaynak: Vikipedi';bio.append(source);
-  }catch{summary.textContent=en?'Information could not be loaded. Use the research link above.':'Bilgiler yüklenemedi. Yukarıdaki araştırma bağlantısını kullanabilirsin.';}})();
+  }catch{summary.textContent=en?'Online biography unavailable.':'Çevrimiçi biyografi yüklenemedi.';}})();
   if(!brandOnly){const b=document.createElement('button');b.textContent=x.brand;b.onclick=()=>openDetail(x,true);detail.append(b);}
   else{const h=document.createElement('h3');h.textContent=en?'Models':'Modeller';detail.append(h);all.filter(v=>v.brand===x.brand).forEach(v=>{const b=document.createElement('button');b.textContent=v.model;b.onclick=()=>openDetail(v);detail.append(b);});}
   detail.scrollIntoView({behavior:'smooth',block:'start'});
