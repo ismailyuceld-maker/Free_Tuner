@@ -83,6 +83,20 @@ if(name==='Enstrümanlar'){
    for(const [label,value] of [['Tür',item[2]],['Bilgi',item[3]],['Özellikler',item[4]]]){
      let p=document.createElement('p');let strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));panel.append(p);
    }
+   if(['electric','guitar','classical','bass'].includes(id)){
+    const details={
+     electric:[['Markalar','Fender, Gibson, Ibanez, ESP, Jackson, Schecter, PRS'],['Türler','Stratocaster, Telecaster, Les Paul, SG ve modern metal gitarları'],['Gövde ağaçları','Kızılağaç (alder), maun (mahogany), dişbudak (ash), ıhlamur (basswood)'],['Sap ve klavye','Akçaağaç (maple), maun; klavyede gül ağacı (rosewood), abanoz (ebony) veya akçaağaç'],['Manyetikler','Single coil, humbucker ve aktif manyetikler'],['Müzik türleri','Rock, metal, blues, caz ve pop']],
+     guitar:[['Markalar','Yamaha, Taylor, Martin, Gibson, Fender, Cort'],['Türler','Dreadnought, concert, jumbo, elektro-akustik'],['Ağaçlar','Kapakta ladin veya sedir; arka ve yanlarda maun, gül ağacı ya da akçaağaç'],['Müzik türleri','Pop, folk, country ve rock']],
+     classical:[['Markalar','Yamaha, Cordoba, Alhambra, Admira'],['Türler','Klasik, flamenko ve elektro-klasik'],['Ağaçlar','Kapakta ladin veya sedir; arka ve yanlarda maun, selvi ya da gül ağacı'],['Müzik türleri','Klasik müzik, flamenko ve Latin müziği']],
+     bass:[['Markalar','Fender, Ibanez, Music Man, Yamaha, Warwick, ESP'],['Türler','Dört, beş ve altı telli; perdeli veya perdesiz'],['Ağaçlar','Gövde: kızılağaç, dişbudak, ıhlamur veya maun. Sap: akçaağaç yaygındır.'],['Müzik türleri','Metal, rock, funk, caz ve pop']]
+    };
+    const section=document.createElement('section');section.style.cssText='margin:16px 0;padding:16px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff25';
+    const heading=document.createElement('h3');heading.textContent=en?'Guitar guide':'Gitar rehberi';section.append(heading);
+    const translations={'Markalar':'Brands','Türler':'Types','Gövde ağaçları':'Body woods','Sap ve klavye':'Neck and fretboard','Manyetikler':'Pickups','Müzik türleri':'Music genres','Ağaçlar':'Woods'};
+    const english={electric:['Fender, Gibson, Ibanez, ESP, Jackson, Schecter, PRS','Stratocaster, Telecaster, Les Paul, SG and modern metal guitars','Alder, mahogany, ash and basswood','Maple or mahogany neck; rosewood, ebony or maple fretboard','Single coil, humbucker and active pickups','Rock, metal, blues, jazz and pop'],guitar:['Yamaha, Taylor, Martin, Gibson, Fender, Cort','Dreadnought, concert, jumbo and electro-acoustic','Spruce or cedar top; mahogany, rosewood or maple back and sides','Pop, folk, country and rock'],classical:['Yamaha, Cordoba, Alhambra, Admira','Classical, flamenco and electro-classical','Spruce or cedar top; mahogany, cypress or rosewood back and sides','Classical, flamenco and Latin music'],bass:['Fender, Ibanez, Music Man, Yamaha, Warwick, ESP','Four, five or six strings; fretted or fretless','Alder, ash, basswood or mahogany body; maple neck is common','Metal, rock, funk, jazz and pop']};
+    details[id].forEach(([label,value],j)=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=(en?translations[label]:label)+': ';p.append(b,document.createTextNode(en?english[id][j]:value));section.append(p)});
+    panel.append(section);
+   }
    let play=document.createElement('button');play.textContent='▶ Sesi dinle';play.onclick=()=>previewInstrument(id,play);panel.append(play);
    let solo=document.createElement('button');solo.textContent=en?'♫ Play solo':'♫ Solo dinle';solo.style.marginLeft='10px';solo.onclick=()=>playInstrumentSolo(id,solo);panel.append(solo);
    
