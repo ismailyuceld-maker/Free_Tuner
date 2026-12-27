@@ -3,7 +3,7 @@
  https://creativecommons.org/licenses/by/3.0/ . Samples are pitch-shifted to target pitch.
 */
 window.VoltuneRecorded=(()=>{
- const names={guitar:'acoustic_guitar_steel',electric:'electric_guitar_distortion',classical:'acoustic_guitar_nylon',bass:'electric_bass_finger',violin:'violin',viola:'viola',cello:'cello',doublebass:'contrabass',mandolin:'mandolin',banjo:'banjo',piano:'acoustic_grand_piano',sax:'alto_sax',trumpet:'trumpet',flute:'flute',clarinet:'clarinet',harp:'orchestral_harp',accordion:'accordion',baglama:'sitar',oud:'acoustic_guitar_nylon',qanun:'dulcimer',ney:'pan_flute',ukulele:'acoustic_guitar_nylon',drums:'synth_drum',darbuka:'taiko_drum'};
+ const names={guitar:'acoustic_guitar_steel',electric:'distortion_guitar',classical:'acoustic_guitar_nylon',bass:'electric_bass_finger',violin:'violin',viola:'viola',cello:'cello',doublebass:'contrabass',mandolin:'mandolin',banjo:'banjo',piano:'acoustic_grand_piano',sax:'alto_sax',trumpet:'trumpet',flute:'flute',clarinet:'clarinet',harp:'orchestral_harp',accordion:'accordion',baglama:'sitar',oud:'acoustic_guitar_nylon',qanun:'dulcimer',ney:'pan_flute',ukulele:'acoustic_guitar_nylon',drums:'synth_drum',darbuka:'taiko_drum'};
  const loads=new Map(), decoded=new Map();
  const percussionFiles=['doom_01_12','tak_02_01','pa_03_01'];
  const percussionCache=new Map();
@@ -29,7 +29,7 @@ window.VoltuneRecorded=(()=>{
  const labels=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
  // Philharmonia Orchestra mandolin recordings (CC BY-SA 3.0).
  // https://github.com/skratchdot/philharmonia-samples
- const mandolinNotes=[['G3',55],['Gs3',56],['A3',57],['As3',58],['B3',59],['C4',60],['Cs4',61],['D4',62],['Ds4',63],['E4',64],['F4',65],['Fs4',66],['G4',67],['Gs4',68],['A4',69],['As4',70],['B4',71],['C5',72],['Cs5',73],['D5',74],['Ds5',75],['E5',76],['F5',77],['Fs5',78],['G5',79],['Gs5',80],['A5',81]];
+ const mandolinNotes=[["A3",57],["A4",69],["A5",81],["A6",93],["As3",58],["As4",70],["As5",82],["B3",59],["B4",71],["B5",83],["C4",60],["C5",72],["C6",84],["Cs4",61],["Cs5",73],["Cs6",85],["D4",62],["D5",74],["D6",86],["Ds4",63],["Ds5",75],["Ds6",87],["E4",64],["E5",76],["E6",88],["F4",65],["F5",77],["F6",89],["Fs4",66],["Fs5",78],["Fs6",90],["G3",55],["G4",67],["G5",79],["G6",91],["Gs3",56],["Gs4",68],["Gs5",80],["Gs6",92]];
  const mandolinCache=new Map();
  async function mandolin(ctx,hz){
   const midi=69+12*Math.log2(hz/440);
