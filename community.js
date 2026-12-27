@@ -95,5 +95,20 @@ const items=[
 [tr('Oturumu kapat','Sign out'),()=>{localStorage.removeItem('voltune-profile');location.href='index.html'}]
 ];
 items.forEach(([name,fn])=>{let b=btn(menu,name,()=>{close();fn()});b.style.cssText='display:block;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px'});
+// Keep the profile form inside the viewport on narrow screens.
+const profileFix=document.createElement('style');
+profileFix.textContent=`
+.voltune-profile-layout,.voltune-profile-main,.voltune-profile-main form,.voltune-profile-main form label{box-sizing:border-box;min-width:0;max-width:100%}
+.voltune-profile-main form label{display:block;width:100%}
+.voltune-profile-main form input,.voltune-profile-main form textarea,.voltune-profile-main form button{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important}
+.voltune-profile-main form input[type=file]{font-size:14px;overflow:hidden}
+.voltune-profile-main{overflow-wrap:anywhere}
+@media(max-width:720px){
+ .voltune-profile-layout{grid-template-columns:minmax(0,1fr)!important}
+ .voltune-profile-main form{width:100%!important}
+ .voltune-profile-main>button{max-width:100%;white-space:normal;text-align:left}
+}
+`;
+document.head.append(profileFix);
 window.VoltuneCommunity={followButton,profileView,users};
 })();
