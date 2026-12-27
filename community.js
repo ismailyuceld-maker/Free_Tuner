@@ -57,7 +57,21 @@ if(!document.getElementById('voltune-profile-compact')){
 }layout.className='voltune-profile-layout';if(!document.getElementById('voltune-profile-responsive')){const css=document.createElement('style');css.id='voltune-profile-responsive';css.textContent='@media(max-width:720px){.voltune-profile-layout{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}.voltune-profile-layout aside{padding:12px!important}}.voltune-profile-layout aside input,.voltune-profile-layout aside select{box-sizing:border-box;min-width:0;max-width:100%}';document.head.append(css)}
 el('h2',tr('Kullanıcı ara','Search users'),panel);let search=el('input',null,panel);search.placeholder=tr('Kullanıcı adı ara...','Search username...');search.style.cssText='width:100%;padding:10px;color:inherit;background:#342648;border-radius:8px';
 let results=el('div',null,panel);function normalize(s){return String(s||'').toLocaleLowerCase('tr-TR').replace(/ı/g,'i').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/^@/,'').trim()}
-function searchUsers(){results.replaceChildren();let q=normalize(search.value);if(!q)return;let current=read();db.users=current.users||db.users;let matches=Object.keys(db.users).filter(id=>id!==me&&[db.users[id].nick,db.users[id].name].some(v=>normalize(v).includes(q)));if(!matches.length){el('p',tr('Bu tarayıcıda eşleşen kullanıcı bulunamadı.','No matching user in this browser.'),results);return}matches.forEach(id=>btn(results,db.users[id].nick+' · '+(db.users[id].name||''),()=>profileView(id)))}
+let searchSeq=0;
+async function searchUsers(){
+ const seq=++searchSeq;results.replaceChildren();const q=search.value.trim();if(!q)return;
+ const status=el('p',tr('Aranıyor...','Searching...'),results);
+ try{
+ if(!token||expiry<=Date.now()){status.textContent=tr('Çevrimiçi arama için Google hesabını bağla.','Connect Google to search online.');btn(results,tr('Google ile bağlan','Connect Google'),async()=>{try{await connect();await syncUser();searchUsers()}catch(e){status.textContent=errorText(e)}});return}
+ const data=await api('/users/search?q='+encodeURIComponent(q));if(seq!==searchSeq)return;
+ results.replaceChildren();const matches=(data.users||[]).filter(u=>u.id!==own?.id);
+ if(!matches.length){el('p',tr('Kullanıcı bulunamadı.','No users found.'),results);return}
+ matches.forEach(u=>btn(results,u.display_name||u.username,async()=>{
+ if(mobile.matches)tile.click();else messageBox.open=true;
+ await loadChats();await openChat(u);
+ }));
+ }catch(e){if(seq===searchSeq){results.replaceChildren();el('p',errorText(e),results)}}
+}
 search.oninput=searchUsers;search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchUsers()}};
 el('h2',tr('Takip istekleri','Follow requests'),panel);db.requests??=[];let incoming=db.requests.filter(r=>r.to===me);if(!incoming.length)el('p',tr('Bekleyen istek yok.','No pending requests.'),panel);incoming.forEach(r=>{btn(panel,tr('Kabul et','Accept')+' · '+(db.users[r.from]?.nick||r.from),()=>{db.follows[me]??=[];if(!db.follows[me].includes(r.from))db.follows[me].push(r.from);db.requests=db.requests.filter(x=>x!==r);save();profileView()})});
 // Online messaging. Authentication is verified by the Worker, never by localStorage.
