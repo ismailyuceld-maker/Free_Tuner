@@ -530,13 +530,13 @@ async function drumDemo(ctx,active){
 }
 // Electric guitar phrase using recorded distorted guitar samples.
 async function electricDemo(ctx,active,single=false){
- const notes=single?[64]:[64,67,69,71,69,67,64,62,64,67,69,72,71,69,67,64];
- const beats=[0,.5,1,1.75,2.5,3,3.5,4,4.75,5.25,5.75,6.5,7.25,8,8.5,9];
+ const notes=single?[40,40,40,43,40,45,43,40]:[40,40,40,43,40,45,43,40,40,43,45,47,45,43,42,40];
+ const beats=single?[0,.25,.5,1,1.5,2,2.5,3]:[0,.25,.5,1,1.5,2,2.5,3,3.5,4,4.5,5,5.75,6.5,7,7.5];
  const samples=await Promise.all(notes.map(n=>window.VoltuneRecorded.get(ctx,'electric',440*Math.pow(2,(n-69)/12))));
  if(!active())return null;
  const bus=ctx.createGain();bus.gain.value=.65;
  const drive=ctx.createWaveShaper(),cab=ctx.createBiquadFilter(),lim=ctx.createDynamicsCompressor();
- const curve=new Float32Array(4096);for(let i=0;i<curve.length;i++){const x=2*i/(curve.length-1)-1;curve[i]=Math.tanh(8*x)/Math.tanh(8)}
+ const curve=new Float32Array(4096);for(let i=0;i<curve.length;i++){const x=2*i/(curve.length-1)-1;curve[i]=Math.tanh(5*x)/Math.tanh(5)}
  drive.curve=curve;drive.oversample='4x';cab.type='lowpass';cab.frequency.value=5200;cab.Q.value=.9;lim.threshold.value=-22;lim.ratio.value=6;
  bus.connect(drive).connect(cab).connect(lim).connect(ctx.destination);
  const nodes=[],start=ctx.currentTime+.05,beat=60/105;
