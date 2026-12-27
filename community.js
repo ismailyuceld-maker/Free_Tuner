@@ -51,6 +51,20 @@ search.oninput=searchUsers;search.onkeydown=e=>{if(e.key==='Enter'){e.preventDef
 el('h2',tr('Takip istekleri','Follow requests'),panel);db.requests??=[];let incoming=db.requests.filter(r=>r.to===me);if(!incoming.length)el('p',tr('Bekleyen istek yok.','No pending requests.'),panel);incoming.forEach(r=>{btn(panel,tr('Kabul et','Accept')+' · '+(db.users[r.from]?.nick||r.from),()=>{db.follows[me]??=[];if(!db.follows[me].includes(r.from))db.follows[me].push(r.from);db.requests=db.requests.filter(x=>x!==r);save();profileView()})});
 const messageBox=el('details',null,panel);messageBox.style.cssText='min-width:0;border:1px solid #ffffff30;border-radius:10px;padding:10px';const summary=el('summary',tr('Mesajlaşmalar','Messages'),messageBox);summary.style.cssText='cursor:pointer;font-weight:600;';const messageList=el('div',null,messageBox);messageList.style.cssText='max-height:220px;overflow-y:auto;overflow-wrap:anywhere;';const composer=el('div',null,messageBox);composer.style.cssText='display:grid;gap:8px;margin-top:8px;min-width:0';db.messages??=[];let msgs=db.messages.filter(m=>m.from===me||m.to===me);if(!msgs.length)el('p',tr('Henüz mesaj yok.','No messages yet.'),messageList);msgs.forEach(m=>el('p',(db.users[m.from]?.nick||m.from)+': '+m.text,messageList));
 let to=el('select',null,composer);let opt=el('option',tr('Kullanıcı seç','Select user'),to);opt.value='';Object.keys(db.users).filter(id=>id!==me).forEach(id=>{let o=el('option',db.users[id].nick,to);o.value=id});let msg=el('input',null,composer);msg.placeholder=tr('Mesaj yaz...','Write a message...');btn(composer,tr('Gönder','Send'),()=>{if(to.value&&msg.value.trim()){db.messages.push({from:me,to:to.value,text:msg.value.trim()});save();profileView()}});
+// On phones, open messages in the workspace; keep the desktop panel unchanged.
+const mobileMessages=window.matchMedia('(max-width: 720px)');
+const mobileTile=el('button',tr('Mesajlaşmalar','Messages'),panel);
+mobileTile.type='button';mobileTile.style.cssText='width:100%;text-align:left;padding:12px;border:1px solid #ffffff40;border-radius:10px;cursor:pointer';
+const messageHome=document.createComment('messages position');messageBox.before(messageHome);
+function syncMessages(){
+ if(mobileMessages.matches){messageBox.hidden=true;messageBox.style.display='none';mobileTile.hidden=false;mobileTile.style.display='block'}
+ else {messageBox.hidden=false;messageBox.style.display='';mobileTile.hidden=true;mobileTile.style.display='none'}
+}
+mobileTile.onclick=()=>{const w=page(tr('Mesajlaşmalar','Messages'));btn(w,tr('← Hesabıma dön','← Back to my account'),()=>profileView());messageBox.hidden=false;messageBox.style.display='block';messageBox.open=true;w.append(messageBox)};
+syncMessages();
+const observer=new MutationObserver(()=>{if(!panel.isConnected){mobileMessages.removeEventListener('change',syncMessages);observer.disconnect()}});
+observer.observe(document.getElementById('workspace'),{childList:true,subtree:true});
+mobileMessages.addEventListener('change',syncMessages);
 el('small',tr('Sosyal veriler şimdilik bu tarayıcıda saklanır.','Social data is currently stored in this browser.'),panel);
 }
 function users(){let w=page(tr('Kullanıcılar','Users'));let ids=Object.keys(db.users).filter(x=>x!==me);if(!ids.length)el('p',tr('Bu tarayıcıda başka profil yok. Kullanıcılar arası çevrimiçi takip için sunucu gerekiyor.','No other local profiles. Online following requires a server.'),w);ids.forEach(id=>btn(w,db.users[id].nick,()=>profileView(id)))}
