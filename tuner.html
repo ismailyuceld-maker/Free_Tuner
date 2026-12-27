@@ -102,7 +102,7 @@ let a=440,p=0,sel=0,ctx,tone,gain,stream,analyser,source,raf,live=false,lang='tr
 const presets={
  electric:['E2','A2','D3','G3','B3','E4'],classical:['E2','A2','D3','G3','B3','E4'],
  violin:['G3','D4','A4','E5'],viola:['C3','G3','D4','A4'],cello:['C2','G2','D3','A3'],doublebass:['E1','A1','D2','G2'],
- baglama:['A2','D3','G3'],oud:['C2','F2','A2','D3','G3','C4'],mandolin:['G3','D4','A4','E5'],banjo:['G4','D3','G3','B3','D4'],
+ baglama:['A2','A3','A3','D3','D4','G3','G3'],oud:['C2','F2','A2','D3','G3','C4'],mandolin:['G3','D4','A4','E5'],banjo:['G4','D3','G3','B3','D4'],
  piano:['A4'],qanun:['C4'],ney:['D4'],sax:['C4','D4','E4','F4','G4','A4','B4'],trumpet:['C4','D4','E4','F4','G4','A4','B4'],flute:['C4','D4','E4','F4','G4','A4','B4'],clarinet:['C4','D4','E4','F4','G4','A4','B4'],
  drums:['C3','D3','G3'],darbuka:['C3','G3'],harp:['C4'],accordion:['C4']
 };
@@ -121,7 +121,7 @@ if($('instrument').value==='chromatic'){
  arr.forEach((n,i)=>{let o=document.createElement('option');o.value=i;o.textContent=name(n);pick.append(o)});
  pick.value=sel;pick.onchange=()=>{resetTracking();sel=+pick.value;p=0;stopTone();draw();playTone(false)};$('strings').append(pick);display();return;
 }
-arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);b.className=i===sel?'active':'';b.onclick=()=>{resetTracking();sel=i;p=0;stopTone();draw();playTone(false)};$('strings').append(b)});display()}
+arr.forEach((n,i)=>{let b=document.createElement('button');b.textContent=name(n);if($('instrument').value==='baglama'){b.setAttribute('aria-label',(lang==='tr'?'Tel ':'String ')+(i+1)+' · '+name(n));b.title=(lang==='tr'?'Tel ':'String ')+(i+1);}b.className=i===sel?'active':'';b.onclick=()=>{resetTracking();sel=i;p=0;stopTone();draw();playTone(false)};$('strings').append(b)});if($('instrument').value==='baglama'){const hint=document.createElement('small');hint.style.cssText='display:block;width:100%;text-align:center;opacity:.8';hint.textContent=lang==='tr'?'7 tel · 3+2+2 · Örnek uzun sap düzeni':'7 strings · 3+2+2 · Example long-neck tuning';$('strings').append(hint)}display()}
 function display(){let f=freq()*2**(p/1200);$('note').textContent=name(notes()[sel]);$('hz').textContent=f.toFixed(2)+' Hz';syncControls();$('needle').setAttribute('transform','rotate('+p*1.6+' 150 125)');let ok=Math.abs(p)<=2;$('status').textContent=lang==='tr'?(ok?'AKORTLU':p<0?'SES DÜŞÜK':'SES YÜKSEK'):(ok?'IN TUNE':p<0?'FLAT':'SHARP');$('status').style.color=ok?'#68f3a1':'#f4c778';if(tone)tone.playbackRate.setTargetAtTime((tone.datasetRate||1)*freq()/baseHz,ctx.currentTime,.012)}
 for(let i=-6;i<=6;i++){let t=i*Math.PI/12;let l=document.createElementNS('http://www.w3.org/2000/svg','line');for(let [k,v] of Object.entries({x1:150+113*Math.sin(t),y1:125-113*Math.cos(t),x2:150+101*Math.sin(t),y2:125-101*Math.cos(t),stroke:'#bbb','stroke-width':2}))l.setAttribute(k,v);$('ticks').append(l)}
 function audio(){ctx=ctx||new AudioContext();return ctx.resume()}
