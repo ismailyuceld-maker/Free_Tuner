@@ -119,7 +119,7 @@ if(name==='Enstrümanlar'){
     const english={electric:['Fender, Gibson, Ibanez, ESP, Jackson, Schecter, PRS','Stratocaster, Telecaster, Les Paul, SG and modern metal guitars','Alder, mahogany, ash and basswood','Maple or mahogany neck; rosewood, ebony or maple fretboard','Single coil, humbucker and active pickups','Rock, metal, blues, jazz and pop'],guitar:['Yamaha, Taylor, Martin, Gibson, Fender, Cort','Dreadnought, concert, jumbo and electro-acoustic','Spruce or cedar top; mahogany, rosewood or maple back and sides','Pop, folk, country and rock'],classical:['Yamaha, Cordoba, Alhambra, Admira','Classical, flamenco and electro-classical','Spruce or cedar top; mahogany, cypress or rosewood back and sides','Classical, flamenco and Latin music'],bass:['Fender, Ibanez, Music Man, Yamaha, Warwick, ESP','Four, five or six strings; fretted or fretless','Alder, ash, basswood or mahogany body; maple neck is common','Metal, rock, funk, jazz and pop']};
     details[id].forEach(([label,value],j)=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=(en?translations[label]:label)+': ';p.append(b,document.createTextNode(en?english[id][j]:value));section.append(p)});
     section.className='guitar-guide';detailsColumn.append(section);detailsColumn.append(guitarCatalog(en,id));
-   }
+   } else { detailsColumn.append(otherInstrumentCatalog(en,id)); }
    let play=document.createElement('button');play.textContent='▶ Sesi dinle';play.onclick=()=>previewInstrument(id,play);panel.append(play);
    let solo=document.createElement('button');solo.textContent=en?'♫ Play solo':'♫ Solo dinle';solo.style.marginLeft='10px';solo.onclick=()=>playInstrumentSolo(id,solo);panel.append(solo);
    
@@ -797,4 +797,4 @@ function guitarCatalog(en,selectedType){
  filter.onchange=()=>{limit=12;render()};input.oninput=()=>{limit=12;render()};more.onclick=()=>{limit+=12;render()};render();return root;
 }
 
-</script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
+</script><script src="other-instrument-catalog.js?v=1"></script><script src="instrument-info.js?v=4"></script><script src="spotify-connect.js?v=1"></script><script src="community.js?v=7"></script></html>
